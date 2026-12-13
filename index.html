@@ -1842,6 +1842,7 @@
     const FORCE_MURAL_UNLOCK_FOR_TEST = true;
     const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
     let _lastMuralUnlockState = null;
+    let gallery3DImages = [];
 
     function updateCountdown() {
       const now = new Date().getTime();
@@ -3277,8 +3278,6 @@ END:VCALENDAR`;
        ========================================================================= */
     // Lista exclusiva para fotos enviadas no dia do casamento (sem fotos de pré-wedding)
     const defaultWeddingImages = [];
-
-    let gallery3DImages = [];
 
     // Carrega fotos postadas pelos convidados no dia do casamento salvas no LocalStorage
     function loadStoredGuestPhotos() {
