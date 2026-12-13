@@ -1839,6 +1839,7 @@
       }
     }
 
+    const FORCE_MURAL_UNLOCK_FOR_TEST = true;
     const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
     let _lastMuralUnlockState = null;
 
@@ -2888,7 +2889,7 @@
     }
 
     function isMuralUnlocked() {
-      return Date.now() >= MURAL_UNLOCK_AT;
+      return FORCE_MURAL_UNLOCK_FOR_TEST || Date.now() >= MURAL_UNLOCK_AT;
     }
 
     function showMuralLockedToast() {
