@@ -1492,7 +1492,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: CARTA DE CONVITE EM ALTA RESOLUÇÃO                                  -->
   <!-- ========================================================================= -->
-  <div id="invitation-modal" class="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none;">
+  <div id="invitation-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none; background: rgba(8, 7, 6, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
     <div class="relative max-w-2xl w-full bg-champagne-50 rounded-3xl overflow-hidden shadow-2xl border border-gold-400/60 p-4 sm:p-6 flex flex-col items-center">
       
       <button onclick="closeInvitationModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-charcoal text-white hover:bg-gold-600 transition-colors flex items-center justify-center z-10 shadow-lg cursor-pointer">
@@ -1544,7 +1544,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: LIGHTBOX DE FOTOS COM NAVEGAÇÃO (SETAS ANTERIOR / PRÓXIMO)        -->
   <!-- ========================================================================= -->
-  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/94 flex items-center justify-center p-3 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300 select-none" style="display: none;" onclick="closeLightbox()">
+  <div id="lightbox-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300 select-none" style="display: none; background: rgba(8, 7, 6, 0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);" onclick="closeLightbox()">
     
     <!-- Botão Fechar (Topo Direito) -->
     <button onclick="closeLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/75 hover:bg-black/95 text-white hover:text-gold-300 border border-white/20 hover:border-gold-400/80 transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto" title="Fechar (ESC)">
@@ -1572,7 +1572,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: CONFIRMAÇÃO DE PRESENÇA CONCLUÍDA                                   -->
   <!-- ========================================================================= -->
-  <div id="rsvp-success-modal" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none;">
+  <div id="rsvp-success-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none; background: rgba(8, 7, 6, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
     <div class="glass-card rounded-3xl p-8 sm:p-12 max-w-md w-full text-center border border-gold-400 shadow-2xl transform scale-95 transition-transform duration-300">
       
       <div class="w-20 h-20 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center mx-auto mb-6 shadow-inner border border-gold-300">
@@ -1839,7 +1839,7 @@
       }
     }
 
-    const FORCE_MURAL_UNLOCK_FOR_TEST = true;
+    const FORCE_MURAL_UNLOCK_FOR_TEST = false;
     const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
     let _lastMuralUnlockState = null;
     let gallery3DImages = [];
@@ -3241,9 +3241,9 @@ END:VCALENDAR`;
     // Carrega fotos postadas pelos convidados no dia do casamento salvas no LocalStorage
     function loadStoredGuestPhotos() {
       try {
-        if (!localStorage.getItem('wedding_photos_reset_v3')) {
+        if (!localStorage.getItem('wedding_photos_reset_v4')) {
           localStorage.removeItem('wedding_guest_photos');
-          localStorage.setItem('wedding_photos_reset_v3', 'true');
+          localStorage.setItem('wedding_photos_reset_v4', 'true');
         }
       } catch(e) {}
 
