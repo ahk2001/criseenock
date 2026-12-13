@@ -1839,6 +1839,9 @@
       }
     }
 
+    const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
+    let _lastMuralUnlockState = null;
+
     function updateCountdown() {
       const now = new Date().getTime();
       const distance = weddingDate - now;
@@ -2884,8 +2887,6 @@
       }, 4200);
     }
 
-    const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
-
     function isMuralUnlocked() {
       return Date.now() >= MURAL_UNLOCK_AT;
     }
@@ -2894,7 +2895,6 @@
       showMuralToast('Disponível à meia-noite de 09/01/2027 (Dia do Casamento)', 'lock');
     }
 
-    let _lastMuralUnlockState = null;
     function updateMuralLockState() {
       const unlocked = isMuralUnlocked();
       if (_lastMuralUnlockState === unlocked) return;
@@ -2922,7 +2922,9 @@
         if (muralGrid) {
           const lockedCard = document.getElementById('mural-locked-card');
           if (lockedCard) lockedCard.remove();
-          renderWeddingDayMuralGrid();
+          if (typeof gallery3DImages !== 'undefined') {
+            renderWeddingDayMuralGrid();
+          }
         }
       } else {
         if (fileInput) fileInput.disabled = true;
@@ -3300,6 +3302,7 @@ END:VCALENDAR`;
       }
     }
     loadStoredGuestPhotos();
+    _lastMuralUnlockState = null;
     updateMuralLockState();
 
     const gallery3DModal = document.getElementById('gallery-3d-modal');
