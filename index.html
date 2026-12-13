@@ -177,7 +177,7 @@
     }
     .polaroid-card:hover {
       transform: translateY(-6px) scale(1.03) rotate(0deg) !important;
-      z-index: 40 !important;
+      z-index: 35 !important;
       box-shadow: 0 18px 34px -10px rgba(92, 68, 39, 0.22);
     }
 
@@ -666,14 +666,14 @@
         type="button"
         id="carousel-prev-btn"
         aria-label="Foto anterior"
-        class="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 hover:bg-gold-500 text-charcoal hover:text-white border border-champagne-300 shadow-lg absolute left-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer transition-colors">
+        class="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 hover:bg-gold-500 text-charcoal hover:text-white border border-champagne-300 shadow-lg absolute left-4 top-1/2 -translate-y-1/2 z-50 cursor-pointer transition-colors">
         <i data-lucide="chevron-left" class="w-5 h-5"></i>
       </button>
       <button
         type="button"
         id="carousel-next-btn"
         aria-label="Próxima foto"
-        class="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 hover:bg-gold-500 text-charcoal hover:text-white border border-champagne-300 shadow-lg absolute right-4 top-1/2 -translate-y-1/2 z-30 cursor-pointer transition-colors">
+        class="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white/95 hover:bg-gold-500 text-charcoal hover:text-white border border-champagne-300 shadow-lg absolute right-4 top-1/2 -translate-y-1/2 z-50 cursor-pointer transition-colors">
         <i data-lucide="chevron-right" class="w-5 h-5"></i>
       </button>
 
@@ -1220,70 +1220,46 @@
         </p>
       </div>
 
-      <!-- Botões de Ação do Mural: Explorar Galeria 3D e Upload de Fotos -->
+      <!-- Botões de Ação do Mural: Explorar Galeria 3D e Upload de Fotos (Liberado às 00:00 de 09/01/2027) -->
       <div class="flex flex-col items-center mb-12 gap-3">
         <div class="flex flex-wrap items-center justify-center gap-4">
-          <button onclick="openGallery3D(0)" class="px-8 py-4 rounded-full bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-charcoal font-bold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-300/80 active:scale-95 group">
-            <i data-lucide="sparkles" class="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform"></i>
+          <button
+            id="mural-gallery-btn"
+            type="button"
+            onclick="openGallery3D(0)"
+            class="px-8 py-4 rounded-full bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 text-charcoal font-bold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 border border-gold-300/80 opacity-60 cursor-not-allowed">
+            <i data-lucide="lock" class="w-4 h-4 text-charcoal"></i>
             <span>Explorar Galeria 3D (Tela Cheia)</span>
           </button>
 
-          <label for="mural-file-input" class="px-8 py-4 rounded-full bg-charcoal hover:bg-black text-champagne-100 hover:text-white font-semibold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-400/40 active:scale-95">
-            <i data-lucide="upload-cloud" class="w-4 h-4 text-gold-400"></i>
+          <label
+            id="mural-upload-label"
+            for="mural-file-input"
+            onclick="if (!isMuralUnlocked()) { event.preventDefault(); showMuralLockedToast(); }"
+            class="px-8 py-4 rounded-full bg-charcoal text-champagne-100 font-semibold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 border border-gold-400/40 opacity-60 cursor-not-allowed">
+            <i data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
             <span>Subir Fotos da Festa</span>
           </label>
-          <input type="file" id="mural-file-input" accept="image/*" multiple class="hidden" onchange="handleMuralUpload(event)">
+          <input type="file" id="mural-file-input" accept="image/*" multiple disabled class="hidden" onchange="handleMuralUpload(event)">
         </div>
-        <p class="text-[11px] text-warmgray/90 flex items-center gap-1.5">
-          <i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600"></i>
-          <span>Conversor automático ativo: todas as fotos enviadas são otimizadas para WebP leve sem perder qualidade.</span>
+        <p id="mural-status-note" class="text-[11px] text-warmgray/90 flex items-center gap-1.5 text-center">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i>
+          <span>Liberação automática à meia-noite do dia do casamento (09/01/2027 às 00:00).</span>
         </p>
       </div>
 
-      <!-- Live Mural Grid: Clicar em qualquer foto abre a galeria 3D em tela cheia -->
+      <!-- Live Mural Grid: Exclusivo para fotos do dia do casamento -->
       <div id="mural-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(0)">
-          <img src="assets/images/prewedding/thumbs/01-depois-de-8-anos.webp" alt="Depois de 8 anos!" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
-            <span class="font-semibold flex items-center gap-1.5">
-              <span>Depois de 8 anos!</span>
-              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
-            </span>
-            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
+        <div id="mural-locked-card" class="col-span-full rounded-3xl border border-champagne-300/80 bg-white/85 px-6 py-12 text-center shadow-lg max-w-xl mx-auto w-full">
+          <div class="w-14 h-14 rounded-full bg-champagne-200/80 border border-gold-400/50 flex items-center justify-center mx-auto mb-4 text-gold-700">
+            <i data-lucide="lock" class="w-6 h-6"></i>
           </div>
-        </div>
-
-        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(1)">
-          <img src="assets/images/prewedding/thumbs/02-nossa-familia.webp" alt="Nossa Família" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
-            <span class="font-semibold flex items-center gap-1.5">
-              <span>Nossa Família</span>
-              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
-            </span>
-            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
-          </div>
-        </div>
-
-        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(2)">
-          <img src="assets/images/prewedding/thumbs/03-aliancas-na-praia.webp" alt="Alianças na Praia" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
-            <span class="font-semibold flex items-center gap-1.5">
-              <span>Alianças na Praia</span>
-              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
-            </span>
-            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
-          </div>
-        </div>
-
-        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(17)">
-          <img src="assets/images/prewedding/thumbs/18-beijo-na-rua.webp" alt="Amor Eterno" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
-            <span class="font-semibold flex items-center gap-1.5">
-              <span>Amor Eterno</span>
-              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
-            </span>
-            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
-          </div>
+          <h3 class="font-serif text-2xl sm:text-3xl text-charcoal font-medium italic mb-2">
+            Mural Reservado para o Grande Dia
+          </h3>
+          <p class="font-sans text-xs sm:text-sm text-warmgray leading-relaxed max-w-md mx-auto">
+            Este espaço é exclusivo para as fotos tiradas durante a festa. O envio e a visualização das fotos serão liberados automaticamente à <strong>meia-noite de 09 de Janeiro de 2027</strong>.
+          </p>
         </div>
       </div>
 
@@ -1884,6 +1860,10 @@
       setAnimatedValue('cd-hours', String(hours).padStart(2, '0'));
       setAnimatedValue('cd-minutes', String(minutes).padStart(2, '0'));
       setAnimatedValue('cd-seconds', String(seconds).padStart(2, '0'));
+
+      if (typeof updateMuralLockState === 'function') {
+        updateMuralLockState();
+      }
     }
     setInterval(updateCountdown, 1000);
     updateCountdown();
@@ -2392,36 +2372,38 @@
     let currentLightboxIndex = 0;
     let currentLightboxList = [];
 
+    const preweddingLightboxImages = [
+      { src: 'assets/images/prewedding/01-depois-de-8-anos.webp', alt: 'Cris & Enock — Depois de 8 anos!' },
+      { src: 'assets/images/prewedding/02-nossa-familia.webp', alt: 'Nossa Família — Nossa Maior Bênção' },
+      { src: 'assets/images/prewedding/03-aliancas-na-praia.webp', alt: 'As Alianças na Praia' },
+      { src: 'assets/images/prewedding/04-coracao-de-areia.webp', alt: 'Coração de Areia & Promessa' },
+      { src: 'assets/images/prewedding/05-buque-e-aliancas.webp', alt: 'Buquê & Alianças na Areia' },
+      { src: 'assets/images/prewedding/06-maos-no-mar.webp', alt: 'Mãos Dadas Diante do Mar' },
+      { src: 'assets/images/prewedding/07-sorrisos-na-praia.webp', alt: 'Sorrisos à Beira-Mar' },
+      { src: 'assets/images/prewedding/08-horizonte-a-dois.webp', alt: 'Olhando Juntos para o Horizonte' },
+      { src: 'assets/images/prewedding/09-abraco-no-pier.webp', alt: 'Abraço no Píer' },
+      { src: 'assets/images/prewedding/10-olhares-no-pier.webp', alt: 'Olhares de Cumplicidade' },
+      { src: 'assets/images/prewedding/11-promessa-nas-maos.webp', alt: 'Nossas Mãos, Nossa Promessa' },
+      { src: 'assets/images/prewedding/12-caminhando-juntos.webp', alt: 'Caminhando Lado a Lado' },
+      { src: 'assets/images/prewedding/13-passeio-no-centro.webp', alt: 'Passeio pelo Centro Histórico' },
+      { src: 'assets/images/prewedding/14-carinho-e-chapeu.webp', alt: 'Carinho & Ternura' },
+      { src: 'assets/images/prewedding/15-diante-da-igreja.webp', alt: 'Diante da Igreja' },
+      { src: 'assets/images/prewedding/16-sob-o-ceu-azul.webp', alt: 'Sob o Céu Azul' },
+      { src: 'assets/images/prewedding/17-baloes-do-amor.webp', alt: 'Balões do Amor' },
+      { src: 'assets/images/prewedding/18-beijo-na-rua.webp', alt: 'Beijo Apaixonado' },
+      { src: 'assets/images/prewedding/19-porta-azul.webp', alt: 'Sentados na Porta Azul' },
+      { src: 'assets/images/prewedding/20-coracoes-vermelhos.webp', alt: 'Corações & Sorrisos' },
+      { src: 'assets/images/prewedding/21-mesma-direcao.webp', alt: 'Seguindo na Mesma Direção' },
+      { src: 'assets/images/prewedding/22-luz-do-amor.webp', alt: 'Luz do Nosso Amor' },
+      { src: 'assets/images/prewedding/23-beijo-suave.webp', alt: 'Um Beijo Suave' },
+      { src: 'assets/images/prewedding/24-cumplicidade.webp', alt: 'Pura Cumplicidade' }
+    ];
+
     function getLightboxSourceList() {
-      if (typeof gallery3DImages !== 'undefined' && Array.isArray(gallery3DImages) && gallery3DImages.length > 0) {
+      if (typeof gallery3DActive !== 'undefined' && gallery3DActive && typeof gallery3DImages !== 'undefined' && Array.isArray(gallery3DImages) && gallery3DImages.length > 0) {
         return gallery3DImages;
       }
-      return [
-        { src: 'assets/images/prewedding/01-depois-de-8-anos.webp', alt: 'Cris & Enock — Depois de 8 anos!' },
-        { src: 'assets/images/prewedding/02-nossa-familia.webp', alt: 'Nossa Família — Nossa Maior Bênção' },
-        { src: 'assets/images/prewedding/03-aliancas-na-praia.webp', alt: 'As Alianças na Praia' },
-        { src: 'assets/images/prewedding/04-coracao-de-areia.webp', alt: 'Coração de Areia & Promessa' },
-        { src: 'assets/images/prewedding/05-buque-e-aliancas.webp', alt: 'Buquê & Alianças na Areia' },
-        { src: 'assets/images/prewedding/06-maos-no-mar.webp', alt: 'Mãos Dadas Diante do Mar' },
-        { src: 'assets/images/prewedding/07-sorrisos-na-praia.webp', alt: 'Sorrisos à Beira-Mar' },
-        { src: 'assets/images/prewedding/08-horizonte-a-dois.webp', alt: 'Olhando Juntos para o Horizonte' },
-        { src: 'assets/images/prewedding/09-abraco-no-pier.webp', alt: 'Abraço no Píer' },
-        { src: 'assets/images/prewedding/10-olhares-no-pier.webp', alt: 'Olhares de Cumplicidade' },
-        { src: 'assets/images/prewedding/11-promessa-nas-maos.webp', alt: 'Nossas Mãos, Nossa Promessa' },
-        { src: 'assets/images/prewedding/12-caminhando-juntos.webp', alt: 'Caminhando Lado a Lado' },
-        { src: 'assets/images/prewedding/13-passeio-no-centro.webp', alt: 'Passeio pelo Centro Histórico' },
-        { src: 'assets/images/prewedding/14-carinho-e-chapeu.webp', alt: 'Carinho & Ternura' },
-        { src: 'assets/images/prewedding/15-diante-da-igreja.webp', alt: 'Diante da Igreja' },
-        { src: 'assets/images/prewedding/16-sob-o-ceu-azul.webp', alt: 'Sob o Céu Azul' },
-        { src: 'assets/images/prewedding/17-baloes-do-amor.webp', alt: 'Balões do Amor' },
-        { src: 'assets/images/prewedding/18-beijo-na-rua.webp', alt: 'Beijo Apaixonado' },
-        { src: 'assets/images/prewedding/19-porta-azul.webp', alt: 'Sentados na Porta Azul' },
-        { src: 'assets/images/prewedding/20-coracoes-vermelhos.webp', alt: 'Corações & Sorrisos' },
-        { src: 'assets/images/prewedding/21-mesma-direcao.webp', alt: 'Seguindo na Mesma Direção' },
-        { src: 'assets/images/prewedding/22-luz-do-amor.webp', alt: 'Luz do Nosso Amor' },
-        { src: 'assets/images/prewedding/23-beijo-suave.webp', alt: 'Um Beijo Suave' },
-        { src: 'assets/images/prewedding/24-cumplicidade.webp', alt: 'Pura Cumplicidade' }
-      ];
+      return preweddingLightboxImages;
     }
 
     function renderLightboxContent(animate = false) {
@@ -2902,7 +2884,96 @@
       }, 4200);
     }
 
+    const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
+
+    function isMuralUnlocked() {
+      return Date.now() >= MURAL_UNLOCK_AT;
+    }
+
+    function showMuralLockedToast() {
+      showMuralToast('Disponível à meia-noite de 09/01/2027 (Dia do Casamento)', 'lock');
+    }
+
+    let _lastMuralUnlockState = null;
+    function updateMuralLockState() {
+      const unlocked = isMuralUnlocked();
+      if (_lastMuralUnlockState === unlocked) return;
+      _lastMuralUnlockState = unlocked;
+
+      const galleryBtn = document.getElementById('mural-gallery-btn');
+      const uploadLabel = document.getElementById('mural-upload-label');
+      const fileInput = document.getElementById('mural-file-input');
+      const statusNote = document.getElementById('mural-status-note');
+      const muralGrid = document.getElementById('mural-grid');
+
+      if (unlocked) {
+        if (galleryBtn) {
+          galleryBtn.className = 'px-8 py-4 rounded-full bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-charcoal font-bold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-300/80 active:scale-95 group';
+          galleryBtn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform"></i><span>Explorar Galeria 3D (Tela Cheia)</span>';
+        }
+        if (uploadLabel) {
+          uploadLabel.className = 'px-8 py-4 rounded-full bg-charcoal hover:bg-black text-champagne-100 hover:text-white font-semibold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-400/40 active:scale-95';
+          uploadLabel.innerHTML = '<i data-lucide="upload-cloud" class="w-4 h-4 text-gold-400"></i><span>Subir Fotos da Festa</span>';
+        }
+        if (fileInput) fileInput.disabled = false;
+        if (statusNote) {
+          statusNote.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i><span>Mural liberado! Todas as fotos enviadas são otimizadas automaticamente para WebP leve.</span>';
+        }
+        if (muralGrid) {
+          const lockedCard = document.getElementById('mural-locked-card');
+          if (lockedCard) lockedCard.remove();
+          renderWeddingDayMuralGrid();
+        }
+      } else {
+        if (fileInput) fileInput.disabled = true;
+      }
+
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderWeddingDayMuralGrid() {
+      const muralGrid = document.getElementById('mural-grid');
+      if (!muralGrid || !isMuralUnlocked()) return;
+      muralGrid.innerHTML = '';
+
+      if (!gallery3DImages.length) {
+        muralGrid.innerHTML = `
+          <div id="mural-empty-card" class="col-span-full rounded-3xl border border-dashed border-gold-400/60 bg-white/75 px-6 py-12 text-center shadow-sm max-w-xl mx-auto w-full">
+            <div class="w-12 h-12 rounded-full bg-gold-100 border border-gold-300 flex items-center justify-center mx-auto mb-3 text-gold-700">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+            </div>
+            <p class="font-serif text-2xl text-charcoal italic mb-1">Nenhuma foto da festa enviada ainda</p>
+            <p class="font-sans text-xs text-warmgray">Clique em <strong>Subir Fotos da Festa</strong> acima para inaugurar o mural!</p>
+          </div>`;
+        return;
+      }
+
+      gallery3DImages.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer border border-gold-400/50 transition-all duration-300 hover:scale-[1.02]';
+        card.onclick = () => openGallery3D(idx);
+        card.innerHTML = `
+          <img src="${item.thumb || item.src}" alt="${item.alt || 'Foto da Festa'}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
+            <span class="font-semibold flex items-center gap-1.5">
+              <span>Foto da Festa 📸</span>
+              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
+            </span>
+            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
+          </div>
+        `;
+        muralGrid.appendChild(card);
+      });
+    }
+
     async function handleMuralUpload(event) {
+      if (!isMuralUnlocked()) {
+        event.target.value = '';
+        showMuralLockedToast();
+        return;
+      }
       const files = Array.from(event.target.files || []).filter(f => f.type && f.type.startsWith('image/'));
       event.target.value = '';
       if (!files.length) return;
@@ -2931,6 +3002,8 @@
 
           // Renderiza no grid usando a miniatura ultra-leve (~15-30 KB)
           if (muralGrid) {
+            const emptyCard = document.getElementById('mural-empty-card');
+            if (emptyCard) emptyCard.remove();
             const newCard = document.createElement('div');
             newCard.className = "relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer border-2 border-gold-400/80 transition-all duration-300 hover:scale-[1.02]";
             const targetIdx = newPhotoIdx;
@@ -3171,15 +3244,18 @@ END:VCALENDAR`;
               muralTarget.scrollIntoView({ behavior: 'smooth' });
             }
 
-            // Destaque visual suave no botão de envio de fotos
-            const uploadBtn = document.querySelector('label[for="mural-file-input"]');
-            if (uploadBtn) {
-              uploadBtn.classList.add('ring-4', 'ring-gold-400', 'ring-offset-2', 'animate-pulse');
-              setTimeout(() => {
-                uploadBtn.classList.remove('ring-4', 'ring-gold-400', 'ring-offset-2', 'animate-pulse');
-              }, 4000);
+            if (isMuralUnlocked()) {
+              const uploadBtn = document.querySelector('label[for="mural-file-input"]');
+              if (uploadBtn) {
+                uploadBtn.classList.add('ring-4', 'ring-gold-400', 'ring-offset-2', 'animate-pulse');
+                setTimeout(() => {
+                  uploadBtn.classList.remove('ring-4', 'ring-gold-400', 'ring-offset-2', 'animate-pulse');
+                }, 4000);
+              }
+              showMuralToast('Compartilhe suas fotos da festa 📸', 'camera');
+            } else {
+              showMuralLockedToast();
             }
-            showMuralToast('Compartilhe suas fotos da festa 📸', 'camera');
           }, 350);
         }
       } else {
@@ -3196,38 +3272,13 @@ END:VCALENDAR`;
        simultâneas ou fora de hora. Somente após a última foto é que a sequência
        recomeça do início, atualizando em tempo real com fotos dos convidados.
        ========================================================================= */
-    const defaultWeddingImages = [
-      { src: 'assets/images/prewedding/01-depois-de-8-anos.webp', alt: 'Cris & Enock — Depois de 8 anos!' },
-      { src: 'assets/images/prewedding/02-nossa-familia.webp', alt: 'Nossa Família — Nossa Maior Bênção' },
-      { src: 'assets/images/prewedding/03-aliancas-na-praia.webp', alt: 'As Alianças na Praia' },
-      { src: 'assets/images/prewedding/04-coracao-de-areia.webp', alt: 'Coração de Areia & Promessa' },
-      { src: 'assets/images/prewedding/05-buque-e-aliancas.webp', alt: 'Buquê & Alianças na Areia' },
-      { src: 'assets/images/prewedding/06-maos-no-mar.webp', alt: 'Mãos Dadas Diante do Mar' },
-      { src: 'assets/images/prewedding/07-sorrisos-na-praia.webp', alt: 'Sorrisos à Beira-Mar' },
-      { src: 'assets/images/prewedding/08-horizonte-a-dois.webp', alt: 'Olhando Juntos para o Horizonte' },
-      { src: 'assets/images/prewedding/09-abraco-no-pier.webp', alt: 'Abraço no Píer' },
-      { src: 'assets/images/prewedding/10-olhares-no-pier.webp', alt: 'Olhares de Cumplicidade' },
-      { src: 'assets/images/prewedding/11-promessa-nas-maos.webp', alt: 'Nossas Mãos, Nossa Promessa' },
-      { src: 'assets/images/prewedding/12-caminhando-juntos.webp', alt: 'Caminhando Lado a Lado' },
-      { src: 'assets/images/prewedding/13-passeio-no-centro.webp', alt: 'Passeio pelo Centro Histórico' },
-      { src: 'assets/images/prewedding/14-carinho-e-chapeu.webp', alt: 'Carinho & Ternura' },
-      { src: 'assets/images/prewedding/15-diante-da-igreja.webp', alt: 'Diante da Igreja' },
-      { src: 'assets/images/prewedding/16-sob-o-ceu-azul.webp', alt: 'Sob o Céu Azul' },
-      { src: 'assets/images/prewedding/17-baloes-do-amor.webp', alt: 'Balões do Amor' },
-      { src: 'assets/images/prewedding/18-beijo-na-rua.webp', alt: 'Beijo Apaixonado' },
-      { src: 'assets/images/prewedding/19-porta-azul.webp', alt: 'Sentados na Porta Azul' },
-      { src: 'assets/images/prewedding/20-coracoes-vermelhos.webp', alt: 'Corações & Sorrisos' },
-      { src: 'assets/images/prewedding/21-mesma-direcao.webp', alt: 'Seguindo na Mesma Direção' },
-      { src: 'assets/images/prewedding/22-luz-do-amor.webp', alt: 'Luz do Nosso Amor' },
-      { src: 'assets/images/prewedding/23-beijo-suave.webp', alt: 'Um Beijo Suave' },
-      { src: 'assets/images/prewedding/24-cumplicidade.webp', alt: 'Pura Cumplicidade' }
-    ];
+    // Lista exclusiva para fotos enviadas no dia do casamento (sem fotos de pré-wedding)
+    const defaultWeddingImages = [];
 
-    let gallery3DImages = [...defaultWeddingImages];
+    let gallery3DImages = [];
 
-    // Carrega memórias e fotos postadas pelos convidados salvas no LocalStorage
+    // Carrega fotos postadas pelos convidados no dia do casamento salvas no LocalStorage
     function loadStoredGuestPhotos() {
-      // 1. Limpa a imagem de teste enviada pelo usuário
       try {
         if (!localStorage.getItem('wedding_photos_reset_v3')) {
           localStorage.removeItem('wedding_guest_photos');
@@ -3235,7 +3286,6 @@ END:VCALENDAR`;
         }
       } catch(e) {}
 
-      // 2. Carrega fotos salvas exclusivamente para a Galeria 3D (SEM injetar no grid inicial)
       try {
         const saved = JSON.parse(localStorage.getItem('wedding_guest_photos') || '[]');
         if (Array.isArray(saved) && saved.length > 0) {
@@ -3250,6 +3300,7 @@ END:VCALENDAR`;
       }
     }
     loadStoredGuestPhotos();
+    updateMuralLockState();
 
     const gallery3DModal = document.getElementById('gallery-3d-modal');
     const gallery3DCanvas = document.getElementById('gallery-3d-canvas');
@@ -3800,6 +3851,14 @@ END:VCALENDAR`;
     }
 
     async function openGallery3D(initialIndex = 0) {
+      if (!isMuralUnlocked()) {
+        showMuralLockedToast();
+        return;
+      }
+      if (!gallery3DImages.length) {
+        showMuralToast('Ainda não há fotos da festa. Envie a primeira foto!', 'camera');
+        return;
+      }
       if (window.lenis) lenis.stop();
 
       if (typeof THREE === 'undefined') {
