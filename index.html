@@ -2919,14 +2919,15 @@
         }
         if (fileInput) fileInput.disabled = false;
         if (statusNote) {
-          statusNote.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i><span>Mural liberado! Todas as fotos enviadas são otimizadas automaticamente para WebP leve.</span>';
+          const totalCount = (typeof gallery3DImages !== 'undefined') ? gallery3DImages.length : 0;
+          const countText = totalCount > 0
+            ? `${totalCount} ${totalCount === 1 ? 'foto disponível' : 'fotos disponíveis'} na Galeria 3D.`
+            : 'Envie a primeira foto da festa para abrir a Galeria 3D.';
+          statusNote.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i><span>${countText} Conversor automático WebP ativo.</span>`;
         }
         if (muralGrid) {
-          const lockedCard = document.getElementById('mural-locked-card');
-          if (lockedCard) lockedCard.remove();
-          if (typeof gallery3DImages !== 'undefined') {
-            renderWeddingDayMuralGrid();
-          }
+          muralGrid.innerHTML = '';
+          muralGrid.classList.add('hidden');
         }
       } else {
         if (fileInput) fileInput.disabled = true;
@@ -2940,36 +2941,17 @@
     function renderWeddingDayMuralGrid() {
       const muralGrid = document.getElementById('mural-grid');
       if (!muralGrid || !isMuralUnlocked()) return;
+      // Mantém a seção limpa sem miniaturas; as fotos são exibidas exclusivamente na Galeria 3D
       muralGrid.innerHTML = '';
-
-      if (!gallery3DImages.length) {
-        muralGrid.innerHTML = `
-          <div id="mural-empty-card" class="col-span-full rounded-3xl border border-dashed border-gold-400/60 bg-white/75 px-6 py-12 text-center shadow-sm max-w-xl mx-auto w-full">
-            <div class="w-12 h-12 rounded-full bg-gold-100 border border-gold-300 flex items-center justify-center mx-auto mb-3 text-gold-700">
-              <i data-lucide="camera" class="w-5 h-5"></i>
-            </div>
-            <p class="font-serif text-2xl text-charcoal italic mb-1">Nenhuma foto da festa enviada ainda</p>
-            <p class="font-sans text-xs text-warmgray">Clique em <strong>Subir Fotos da Festa</strong> acima para inaugurar o mural!</p>
-          </div>`;
-        return;
+      muralGrid.classList.add('hidden');
+      const statusNote = document.getElementById('mural-status-note');
+      if (statusNote && typeof gallery3DImages !== 'undefined') {
+        const totalCount = gallery3DImages.length;
+        const countText = totalCount > 0
+          ? `${totalCount} ${totalCount === 1 ? 'foto disponível' : 'fotos disponíveis'} na Galeria 3D.`
+          : 'Envie a primeira foto da festa para abrir a Galeria 3D.';
+        statusNote.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i><span>${countText} Conversor automático WebP ativo.</span>`;
       }
-
-      gallery3DImages.forEach((item, idx) => {
-        const card = document.createElement('div');
-        card.className = 'relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer border border-gold-400/50 transition-all duration-300 hover:scale-[1.02]';
-        card.onclick = () => openGallery3D(idx);
-        card.innerHTML = `
-          <img src="${item.thumb || item.src}" alt="${item.alt || 'Foto da Festa'}" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
-            <span class="font-semibold flex items-center gap-1.5">
-              <span>Foto da Festa 📸</span>
-              <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
-            </span>
-            <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
-          </div>
-        `;
-        muralGrid.appendChild(card);
-      });
     }
 
     async function handleMuralUpload(event) {
@@ -2998,33 +2980,9 @@
           totalOriginalBytes += result.originalBytes;
           totalOptimizedBytes += result.optimizedBytes;
 
-          // Adiciona a foto otimizada à fila da Galeria 3D e Lightbox
-          let newPhotoIdx = 0;
+          // Adiciona a foto otimizada à fila da Galeria 3D (sem exibir miniaturas abaixo dos botões)
           if (typeof addImageToGallery3D === 'function') {
-            newPhotoIdx = addImageToGallery3D(result.fullSrc, 'Foto enviada pelos convidados');
-          }
-
-          // Renderiza no grid usando a miniatura ultra-leve (~15-30 KB)
-          if (muralGrid) {
-            const emptyCard = document.getElementById('mural-empty-card');
-            if (emptyCard) emptyCard.remove();
-            const newCard = document.createElement('div');
-            newCard.className = "relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer border-2 border-gold-400/80 transition-all duration-300 hover:scale-[1.02]";
-            const targetIdx = newPhotoIdx;
-            newCard.onclick = () => {
-              if (typeof openGallery3D === 'function') openGallery3D(targetIdx);
-            };
-            newCard.innerHTML = `
-              <img src="${result.thumbSrc}" alt="Foto dos Convidados" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end text-white text-xs">
-                <span class="font-semibold flex items-center gap-1.5 text-gold-300 text-[11px]">
-                  <span>Sua Foto 📸</span>
-                  <i data-lucide="maximize-2" class="w-3 h-3"></i>
-                </span>
-                <span class="text-[9px] text-champagne-200">Otimizada • ${formatFileSize(result.optimizedBytes)}</span>
-              </div>
-            `;
-            muralGrid.prepend(newCard);
+            addImageToGallery3D(result.fullSrc, 'Foto enviada pelos convidados');
           }
 
           uploadedCount++;
@@ -3036,6 +2994,7 @@
       }
 
       if (uploadedCount > 0) {
+        renderWeddingDayMuralGrid();
         if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
         if (typeof confetti === 'function') {
           confetti({
@@ -3758,9 +3717,9 @@ END:VCALENDAR`;
       const delta = Math.min(g3Clock.getDelta(), 0.1);
       const time = g3Clock.getElapsedTime();
 
-      // AutoPlay contínuo e suave
-      if (g3AutoPlay || (Date.now() - g3LastInteraction > 2200)) {
-        g3ScrollVelocity += 0.35 * delta;
+      // AutoPlay contínuo e fluido
+      if (g3AutoPlay || (Date.now() - g3LastInteraction > 1800)) {
+        g3ScrollVelocity += 0.95 * delta;
       }
 
       g3ScrollVelocity *= 0.94;
@@ -3885,7 +3844,7 @@ END:VCALENDAR`;
       initGallery3D(initialIndex);
       gallery3DActive = true;
       g3LastInteraction = Date.now();
-      g3ScrollVelocity = 1.0;
+      g3ScrollVelocity = 2.2;
 
       if (g3Renderer && g3Camera) {
         const w = window.innerWidth;
