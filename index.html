@@ -90,14 +90,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- Canvas Confetti (carregado sem bloquear renderização) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 
   <!-- Lenis Smooth Scrolling (Elimina travamentos e gargalos de rolagem) -->
   <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
 
-  <!-- Three.js (Motor Gráfico WebGL para Galeria 3D Imersiva) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Three.js é carregado sob demanda apenas ao abrir a Galeria 3D (economiza ~600KB no início) -->
 
   <style>
     /* Previne que navegadores mobile com Modo Noturno forçado (Samsung Internet / Chrome Android)
@@ -167,36 +166,40 @@
       -webkit-text-fill-color: transparent;
     }
 
-    /* Luxury Glassmorphism */
+    /* Luxury Glassmorphism (Otimizado para zero engasgo de GPU) */
     .glass-card {
-      background: rgba(253, 251, 247, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(253, 251, 247, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border: 1px solid rgba(210, 185, 148, 0.4);
-      box-shadow: 0 20px 40px -15px rgba(110, 78, 5, 0.08);
-      transform: translateZ(0);
+      box-shadow: 0 18px 36px -14px rgba(110, 78, 5, 0.08);
     }
 
     .glass-dark {
-      background: rgba(34, 30, 28, 0.85);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(34, 30, 28, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(212, 175, 55, 0.3);
       transform: translateZ(0);
     }
 
-    /* Polaroid Organic Styles */
+    /* Otimização de seções abaixo da dobra (sem interferir com GSAP pin) */
+    #gallery-section,
+    #mural-section,
+    #faq-section {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 750px;
+    }
+
+    /* Polaroid Organic Styles (Sem camadas GPU duplicadas nos 48 cards) */
     .polaroid-card {
-      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
-      box-shadow: 0 12px 28px -8px rgba(58, 41, 20, 0.15), 0 4px 10px -2px rgba(58, 41, 20, 0.06);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      transform: translateZ(0);
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+      box-shadow: 0 10px 24px -8px rgba(58, 41, 20, 0.14), 0 3px 8px -2px rgba(58, 41, 20, 0.06);
     }
     .polaroid-card:hover {
       transform: translateY(-8px) scale(1.05) rotate(0deg) !important;
       z-index: 40 !important;
-      box-shadow: 0 24px 45px -10px rgba(92, 68, 39, 0.25), 0 8px 16px -4px rgba(92, 68, 39, 0.12);
+      box-shadow: 0 22px 40px -10px rgba(92, 68, 39, 0.24), 0 8px 16px -4px rgba(92, 68, 39, 0.12);
     }
 
     /* Hide scrollbars */
@@ -250,15 +253,20 @@
       align-items: center;
       width: max-content;
       gap: 2rem;
-      animation: infiniteCarouselScroll 45s linear infinite;
+      animation: infiniteCarouselScroll 120s linear infinite;
       transform: translate3d(0, 0, 0);
+      will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
 
     .infinite-carousel-container:hover .infinite-carousel-track,
-    .infinite-carousel-container.is-paused .infinite-carousel-track {
-      animation-play-state: paused;
+    .infinite-carousel-container.is-paused .infinite-carousel-track,
+    .infinite-carousel-container.is-offscreen .infinite-carousel-track {
+      animation-play-state: paused !important;
+    }
+    .infinite-carousel-container.is-offscreen .infinite-carousel-track {
+      will-change: auto;
     }
 
     /* Storytelling Words - 100% otimizado para GSAP Scrub sem conflito de transições CSS */
@@ -319,7 +327,7 @@
       );
     }
 
-    /* RSVP Background Video Responsivo */
+    /* RSVP Background Video Único e Responsivo (Zero decodificação dupla) */
     .rsvp-video-container {
       position: absolute;
       inset: 0;
@@ -329,17 +337,7 @@
       contain: paint;
     }
 
-    /* Vídeo Desktop (Horizontal / Paisagem) */
-    .rsvp-video-desktop {
-      display: none;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-    }
-
-    /* Vídeo Mobile (Vertical / Em pé) */
-    .rsvp-video-mobile {
+    .rsvp-video-single {
       display: block;
       width: 100%;
       height: 100%;
@@ -347,25 +345,12 @@
       pointer-events: none;
     }
 
-    @media (min-width: 768px) {
-      .rsvp-video-desktop {
-        display: block;
-      }
-      .rsvp-video-mobile {
-        display: none;
-      }
-    }
-
-    /* Ultra Glassmorphism Otimizado para Vídeo de Fundo — Baixo Custo de GPU */
+    /* Ultra Glassmorphism Otimizado para Vídeo de Fundo — Zero Gaussian Blur sobre vídeo a 30fps */
     .glass-rsvp {
-      background: rgba(253, 251, 247, 0.82);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      border: 1px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.7);
-      transform: translate3d(0, 0, 0);
-      will-change: transform;
-      contain: paint;
+      background: rgba(253, 251, 247, 0.91);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.30), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+      contain: layout paint;
     }
 
     /* Inputs translúcidos sem reprocessar blur na GPU (o fundo já é desfocado pelo card) */
@@ -381,8 +366,11 @@
        Aura difusa e sutil nos cantos, 100% limpa e acelerada por GPU
        ========================================================================= */
     .ambient-glow-aura {
-      will-change: transform, opacity;
       transform: translate3d(0, 0, 0);
+    }
+
+    #story-pin-section.is-offscreen .ambient-glow-aura {
+      animation-play-state: paused !important;
     }
 
     .ambient-glow-top {
@@ -521,12 +509,12 @@
   <!-- ========================================================================= -->
   <!-- TRILHA SONORA DO CASAMENTO (musica.mp4 em segundo plano)                  -->
   <!-- ========================================================================= -->
-  <!-- Trilha Sonora em Áudio Nativo (Zero decodificação de vídeo na GPU/CPU) -->
+  <!-- Trilha Sonora em Áudio Nativo (preload metadata evita competir com o vídeo do Hero) -->
   <audio 
     id="wedding-bg-music" 
     loop 
     autoplay
-    preload="auto" 
+    preload="metadata" 
     class="hidden">
     <source src="assets/audio/musica.mp3" type="audio/mpeg">
     <source src="assets/audio/musica.m4a" type="audio/mp4">
@@ -583,15 +571,15 @@
       muted 
       playsinline 
       preload="auto">
-      <source src="assets/videos/Couple_embracing_on_sandy_beach_20261014135300.mp4" type="video/mp4">
+      <source src="assets/videos/hero_intro.mp4" type="video/mp4">
       Seu navegador não suporta vídeos HTML5.
     </video>
 
-    <!-- Background Image Final: imgherofinal.png (fade-in ao final do vídeo) -->
+    <!-- Background Image Final: imgherofinal.webp (fade-in ao final do vídeo) -->
     <div 
       id="hero-final-img" 
       class="absolute inset-0 w-full h-full bg-cover bg-center opacity-0 transition-opacity duration-1000 scale-100"
-      style="background-image: url('assets/images/imgherofinal.png'); z-index: 1;">
+      style="background-image: url('assets/images/imgherofinal.webp'); z-index: 1;">
     </div>
 
     <!-- Degradê Suave de Baixo para Cima (transição orgânica sem marcas ou corte no meio) -->
@@ -651,7 +639,7 @@
   <!-- BARRA DE DESTAQUE: COUNTDOWN NUMBER (CENTRALIZADO & MINIMALISTA)           -->
   <!-- ========================================================================= -->
   <section class="relative z-20 max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-    <div class="glass-card rounded-3xl p-8 sm:p-14 border border-champagne-300/80 shadow-2xl backdrop-blur-xl flex flex-col items-center justify-center text-center">
+    <div class="glass-card rounded-3xl p-8 sm:p-14 border border-champagne-300/80 shadow-2xl flex flex-col items-center justify-center text-center">
       
       <!-- Animated Number Countdown Display (100% Centralizado no Card) -->
       <div class="flex items-center justify-center gap-2 sm:gap-6 text-charcoal select-none">
@@ -712,9 +700,9 @@
     <!-- Pinned Viewport Container (trava a tela 100vh durante a leitura) -->
     <div id="story-pin-wrapper" class="relative w-full min-h-screen h-screen flex flex-col justify-center items-center px-4 sm:px-6 py-6 overflow-hidden">
       
-      <!-- Glow ambient background animado suave (sem partículas, 100% limpo) -->
-      <div class="ambient-glow-aura ambient-glow-top absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-gold-200/30 blur-3xl pointer-events-none"></div>
-      <div class="ambient-glow-aura ambient-glow-bottom absolute -bottom-32 -right-32 w-[440px] h-[440px] rounded-full bg-champagne-300/30 blur-3xl pointer-events-none"></div>
+      <!-- Glow ambient background com radial-gradient puro (Zero custo de Gaussian blur) -->
+      <div class="ambient-glow-aura ambient-glow-top absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(252,241,189,0.42) 0%, rgba(252,241,189,0) 70%);"></div>
+      <div class="ambient-glow-aura ambient-glow-bottom absolute -bottom-32 -right-32 w-[500px] h-[500px] rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(226,209,184,0.42) 0%, rgba(226,209,184,0) 70%);"></div>
 
       <div class="max-w-3xl w-full mx-auto relative z-10 flex flex-col items-center">
         
@@ -791,65 +779,218 @@
     <div class="infinite-carousel-container py-6" id="infinite-carousel-container">
       <div class="infinite-carousel-track">
         
-        <!-- ================= PRIMEIRA SEQUÊNCIA (7 POLAROIDS) ================= -->
-        <!-- Polaroid 1 (Foto real do casal) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/imgherofinal.png', 'Cris & Enock — Nosso Pôr do Sol na Praia')">
+        <!-- ================= PRIMEIRA SEQUÊNCIA (24 POLAROIDS DO PRÉ-WEDDING) ================= -->
+        <!-- Polaroid 1 (Depois de 8 anos!) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/01-depois-de-8-anos.webp', 'Cris & Enock — Depois de 8 anos!')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="assets/images/imgherofinal.png" alt="Cris e Enock na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/01-depois-de-8-anos.webp" alt="Cris e Enock com placa Depois de 8 anos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">Nosso olhar de cumplicidade</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Praia ao Entardecer</span>
+          <p class="font-script text-2xl text-charcoal text-center">Depois de 8 anos!</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Nossa História</span>
         </div>
 
-        <!-- Polaroid 2 (Foto aérea do casal) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/imgheroinicio.png', 'Cris & Enock — Caminhando juntos')">
+        <!-- Polaroid 2 (Nossa Família) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/02-nossa-familia.webp', 'Nossa Família — Nossa Maior Bênção')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="assets/images/imgheroinicio.png" alt="Cris e Enock caminhando na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/02-nossa-familia.webp" alt="Cris, Enock e seus filhos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nossa maior bênção</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Família Reunida</span>
+        </div>
+
+        <!-- Polaroid 3 (Alianças na Praia) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/03-aliancas-na-praia.webp', 'As Alianças na Praia')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/03-aliancas-na-praia.webp" alt="Alianças na areia da praia com casal ao fundo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O símbolo da nossa aliança</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Alianças na Praia</span>
+        </div>
+
+        <!-- Polaroid 4 (Coração de Areia) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/04-coracao-de-areia.webp', 'Coração de Areia & Promessa')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/04-coracao-de-areia.webp" alt="Mãos em coração segurando areia e alianças" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Em nossas mãos, o nosso sim</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Eternidade</span>
+        </div>
+
+        <!-- Polaroid 5 (Buquê e Alianças) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/05-buque-e-aliancas.webp', 'Buquê & Alianças na Areia')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/05-buque-e-aliancas.webp" alt="Buquê e alianças na areia da praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Flores, mar e amor</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Detalhes do Dia</span>
+        </div>
+
+        <!-- Polaroid 6 (Mãos no Mar) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/06-maos-no-mar.webp', 'Mãos Dadas Diante do Mar')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/06-maos-no-mar.webp" alt="Mãos estendidas com alianças diante do mar" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Para sempre de mãos dadas</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Beira-Mar</span>
+        </div>
+
+        <!-- Polaroid 7 (Sorrisos na Praia) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/07-sorrisos-na-praia.webp', 'Sorrisos à Beira-Mar')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/07-sorrisos-na-praia.webp" alt="Cris e Enock sorrindo na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">A alegria de estar com você</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Sorrisos Leves</span>
+        </div>
+
+        <!-- Polaroid 8 (Horizonte a Dois) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/08-horizonte-a-dois.webp', 'Olhando Juntos para o Horizonte')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/08-horizonte-a-dois.webp" alt="Casal abraçado olhando o horizonte na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O mesmo olhar para o futuro</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Horizonte a Dois</span>
+        </div>
+
+        <!-- Polaroid 9 (Abraço no Píer) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/09-abraco-no-pier.webp', 'Abraço no Píer')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/09-abraco-no-pier.webp" alt="Casal abraçado no píer de madeira" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O abraço que acalma o mundo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">No Píer</span>
+        </div>
+
+        <!-- Polaroid 10 (Olhares no Píer) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/10-olhares-no-pier.webp', 'Olhares de Cumplicidade')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/10-olhares-no-pier.webp" alt="Casal se olhando sorrindo no píer" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nosso olhar de cumplicidade</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Amor Verdadeiro</span>
+        </div>
+
+        <!-- Polaroid 11 (Promessa nas Mãos) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/11-promessa-nas-maos.webp', 'Nossas Mãos, Nossa Promessa')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/11-promessa-nas-maos.webp" alt="Close das mãos com alianças sobre folhagem" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Uma aliança abençoada</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Promessa</span>
+        </div>
+
+        <!-- Polaroid 12 (Caminhando Juntos) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/12-caminhando-juntos.webp', 'Caminhando Lado a Lado')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/12-caminhando-juntos.webp" alt="Casal caminhando de mãos dadas" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">Dois caminhos que viraram um</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Passos Firmes</span>
         </div>
 
-        <!-- Polaroid 3 (Romance) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=85', 'O Abraço que Aquece a Alma')">
+        <!-- Polaroid 13 (Passeio no Centro) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/13-passeio-no-centro.webp', 'Passeio pelo Centro Histórico')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80" alt="Casal abraçado" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/13-passeio-no-centro.webp" alt="Casal caminhando na rua histórica" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">O abraço que acalma o mundo</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Amor Verdadeiro</span>
+          <p class="font-script text-2xl text-charcoal text-center">Sorrisos por onde passamos</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Centro Histórico</span>
         </div>
 
-        <!-- Polaroid 4 (Alianças) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-5" onclick="openLightbox('https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85', 'As Alianças e a Promessa Eterna')">
+        <!-- Polaroid 14 (Carinho e Chapéu) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/14-carinho-e-chapeu.webp', 'Carinho & Ternura')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80" alt="Alianças de casamento" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/14-carinho-e-chapeu.webp" alt="Noivo beijando a noiva de chapéu" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">O símbolo da nossa aliança</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Eternidade</span>
+          <p class="font-script text-2xl text-charcoal text-center">Ternura em cada detalhe</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Afeto</span>
         </div>
 
-        <!-- Polaroid 5 (Pôr do Sol) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85', 'Pôr do Sol Dourado')">
+        <!-- Polaroid 15 (Diante da Igreja) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/15-diante-da-igreja.webp', 'Diante da Igreja')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80" alt="Beijo no pôr do sol" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/15-diante-da-igreja.webp" alt="Casal sorrindo diante da igreja" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">Sob as cores do entardecer</p>
+          <p class="font-script text-2xl text-charcoal text-center">Fé que nos une</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Bênção</span>
+        </div>
+
+        <!-- Polaroid 16 (Sob o Céu Azul) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/16-sob-o-ceu-azul.webp', 'Sob o Céu Azul')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/16-sob-o-ceu-azul.webp" alt="Casal com testas encostadas sob arco" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Em sintonia perfeita</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Céu de Bênçãos</span>
         </div>
 
-        <!-- Polaroid 6 (Elegância) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85', 'O Grande Dia')">
+        <!-- Polaroid 17 (Balões do Amor) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/17-baloes-do-amor.webp', 'Balões do Amor')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=600&q=80" alt="Detalhes do vestido" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/17-baloes-do-amor.webp" alt="Casal abraçado com balões de coração" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Corações que batem juntos</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Romantismo</span>
+        </div>
+
+        <!-- Polaroid 18 (Beijo na Rua) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/18-beijo-na-rua.webp', 'Beijo Apaixonado')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/18-beijo-na-rua.webp" alt="Casal se beijando com balões de coração" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Amor em cada beijo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Paixão</span>
+        </div>
+
+        <!-- Polaroid 19 (Porta Azul) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/19-porta-azul.webp', 'Sentados na Porta Azul')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/19-porta-azul.webp" alt="Casal sentado diante da porta azul" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Momentos de pura leveza</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Alegria</span>
+        </div>
+
+        <!-- Polaroid 20 (Corações Vermelhos) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/20-coracoes-vermelhos.webp', 'Corações & Sorrisos')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/20-coracoes-vermelhos.webp" alt="Casal abraçando balões vermelhos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nosso refúgio é o seu abraço</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Carinho</span>
+        </div>
+
+        <!-- Polaroid 21 (Mesma Direção) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/21-mesma-direcao.webp', 'Seguindo na Mesma Direção')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/21-mesma-direcao.webp" alt="Casal andando de costas abraçados" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Juntos em cada passo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Caminhada</span>
+        </div>
+
+        <!-- Polaroid 22 (Luz do Amor) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/22-luz-do-amor.webp', 'Luz do Nosso Amor')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/22-luz-do-amor.webp" alt="Silhueta do casal sorrindo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Você é a minha luz</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Luz & Paz</span>
+        </div>
+
+        <!-- Polaroid 23 (Beijo Suave) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/23-beijo-suave.webp', 'Um Beijo Suave')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/23-beijo-suave.webp" alt="Noivo beijando o rosto da noiva" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">A pureza do nosso sentimento</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Elegância & Fé</span>
         </div>
 
-        <!-- Polaroid 7 (Celebração) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1200&q=85', 'Celebrando com Amor')">
+        <!-- Polaroid 24 (Cumplicidade) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/24-cumplicidade.webp', 'Pura Cumplicidade')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=600&q=80" alt="Cerimônia ao ar livre" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/24-cumplicidade.webp" alt="Casal abraçado sorrindo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">Para sempre em nossos corações</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Celebração</span>
@@ -857,63 +998,216 @@
 
         <!-- ================= SEGUNDA SEQUÊNCIA (LOOP INFINITO PERFEITO) ================= -->
         <!-- Polaroid 1 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/imgherofinal.png', 'Cris & Enock — Nosso Pôr do Sol na Praia')">
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/01-depois-de-8-anos.webp', 'Cris & Enock — Depois de 8 anos!')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="assets/images/imgherofinal.png" alt="Cris e Enock na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/01-depois-de-8-anos.webp" alt="Cris e Enock com placa Depois de 8 anos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">Nosso olhar de cumplicidade</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Praia ao Entardecer</span>
+          <p class="font-script text-2xl text-charcoal text-center">Depois de 8 anos!</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Nossa História</span>
         </div>
 
         <!-- Polaroid 2 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/imgheroinicio.png', 'Cris & Enock — Caminhando juntos')">
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/02-nossa-familia.webp', 'Nossa Família — Nossa Maior Bênção')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="assets/images/imgheroinicio.png" alt="Cris e Enock caminhando na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/02-nossa-familia.webp" alt="Cris, Enock e seus filhos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nossa maior bênção</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Família Reunida</span>
+        </div>
+
+        <!-- Polaroid 3 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/03-aliancas-na-praia.webp', 'As Alianças na Praia')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/03-aliancas-na-praia.webp" alt="Alianças na areia da praia com casal ao fundo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O símbolo da nossa aliança</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Alianças na Praia</span>
+        </div>
+
+        <!-- Polaroid 4 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/04-coracao-de-areia.webp', 'Coração de Areia & Promessa')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/04-coracao-de-areia.webp" alt="Mãos em coração segurando areia e alianças" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Em nossas mãos, o nosso sim</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Eternidade</span>
+        </div>
+
+        <!-- Polaroid 5 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/05-buque-e-aliancas.webp', 'Buquê & Alianças na Areia')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/05-buque-e-aliancas.webp" alt="Buquê e alianças na areia da praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Flores, mar e amor</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Detalhes do Dia</span>
+        </div>
+
+        <!-- Polaroid 6 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/06-maos-no-mar.webp', 'Mãos Dadas Diante do Mar')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/06-maos-no-mar.webp" alt="Mãos estendidas com alianças diante do mar" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Para sempre de mãos dadas</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Beira-Mar</span>
+        </div>
+
+        <!-- Polaroid 7 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/07-sorrisos-na-praia.webp', 'Sorrisos à Beira-Mar')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/07-sorrisos-na-praia.webp" alt="Cris e Enock sorrindo na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">A alegria de estar com você</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Sorrisos Leves</span>
+        </div>
+
+        <!-- Polaroid 8 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/08-horizonte-a-dois.webp', 'Olhando Juntos para o Horizonte')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/08-horizonte-a-dois.webp" alt="Casal abraçado olhando o horizonte na praia" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O mesmo olhar para o futuro</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Horizonte a Dois</span>
+        </div>
+
+        <!-- Polaroid 9 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/09-abraco-no-pier.webp', 'Abraço no Píer')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/09-abraco-no-pier.webp" alt="Casal abraçado no píer de madeira" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">O abraço que acalma o mundo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">No Píer</span>
+        </div>
+
+        <!-- Polaroid 10 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/10-olhares-no-pier.webp', 'Olhares de Cumplicidade')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/10-olhares-no-pier.webp" alt="Casal se olhando sorrindo no píer" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nosso olhar de cumplicidade</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Amor Verdadeiro</span>
+        </div>
+
+        <!-- Polaroid 11 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/11-promessa-nas-maos.webp', 'Nossas Mãos, Nossa Promessa')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/11-promessa-nas-maos.webp" alt="Close das mãos com alianças sobre folhagem" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Uma aliança abençoada</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Promessa</span>
+        </div>
+
+        <!-- Polaroid 12 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/12-caminhando-juntos.webp', 'Caminhando Lado a Lado')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/12-caminhando-juntos.webp" alt="Casal caminhando de mãos dadas" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">Dois caminhos que viraram um</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Passos Firmes</span>
         </div>
 
-        <!-- Polaroid 3 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=85', 'O Abraço que Aquece a Alma')">
+        <!-- Polaroid 13 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/13-passeio-no-centro.webp', 'Passeio pelo Centro Histórico')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80" alt="Casal abraçado" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/13-passeio-no-centro.webp" alt="Casal caminhando na rua histórica" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">O abraço que acalma o mundo</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Amor Verdadeiro</span>
+          <p class="font-script text-2xl text-charcoal text-center">Sorrisos por onde passamos</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Centro Histórico</span>
         </div>
 
-        <!-- Polaroid 4 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-5" onclick="openLightbox('https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85', 'As Alianças e a Promessa Eterna')">
+        <!-- Polaroid 14 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/14-carinho-e-chapeu.webp', 'Carinho & Ternura')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80" alt="Alianças de casamento" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/14-carinho-e-chapeu.webp" alt="Noivo beijando a noiva de chapéu" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">O símbolo da nossa aliança</p>
-          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Eternidade</span>
+          <p class="font-script text-2xl text-charcoal text-center">Ternura em cada detalhe</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Afeto</span>
         </div>
 
-        <!-- Polaroid 5 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85', 'Pôr do Sol Dourado')">
+        <!-- Polaroid 15 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/15-diante-da-igreja.webp', 'Diante da Igreja')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80" alt="Beijo no pôr do sol" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/15-diante-da-igreja.webp" alt="Casal sorrindo diante da igreja" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
-          <p class="font-script text-2xl text-charcoal text-center">Sob as cores do entardecer</p>
+          <p class="font-script text-2xl text-charcoal text-center">Fé que nos une</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Bênção</span>
+        </div>
+
+        <!-- Polaroid 16 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/16-sob-o-ceu-azul.webp', 'Sob o Céu Azul')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/16-sob-o-ceu-azul.webp" alt="Casal com testas encostadas sob arco" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Em sintonia perfeita</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Céu de Bênçãos</span>
         </div>
 
-        <!-- Polaroid 6 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85', 'O Grande Dia')">
+        <!-- Polaroid 17 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/17-baloes-do-amor.webp', 'Balões do Amor')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=600&q=80" alt="Detalhes do vestido" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/17-baloes-do-amor.webp" alt="Casal abraçado com balões de coração" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Corações que batem juntos</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Romantismo</span>
+        </div>
+
+        <!-- Polaroid 18 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-2" onclick="openLightbox('assets/images/prewedding/18-beijo-na-rua.webp', 'Beijo Apaixonado')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/18-beijo-na-rua.webp" alt="Casal se beijando com balões de coração" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Amor em cada beijo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Paixão</span>
+        </div>
+
+        <!-- Polaroid 19 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-4" onclick="openLightbox('assets/images/prewedding/19-porta-azul.webp', 'Sentados na Porta Azul')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/19-porta-azul.webp" alt="Casal sentado diante da porta azul" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Momentos de pura leveza</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Alegria</span>
+        </div>
+
+        <!-- Polaroid 20 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/20-coracoes-vermelhos.webp', 'Corações & Sorrisos')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/20-coracoes-vermelhos.webp" alt="Casal abraçando balões vermelhos" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Nosso refúgio é o seu abraço</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Carinho</span>
+        </div>
+
+        <!-- Polaroid 21 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-2" onclick="openLightbox('assets/images/prewedding/21-mesma-direcao.webp', 'Seguindo na Mesma Direção')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/21-mesma-direcao.webp" alt="Casal andando de costas abraçados" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Juntos em cada passo</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Caminhada</span>
+        </div>
+
+        <!-- Polaroid 22 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-4" onclick="openLightbox('assets/images/prewedding/22-luz-do-amor.webp', 'Luz do Nosso Amor')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/22-luz-do-amor.webp" alt="Silhueta do casal sorrindo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
+          </div>
+          <p class="font-script text-2xl text-charcoal text-center">Você é a minha luz</p>
+          <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Luz & Paz</span>
+        </div>
+
+        <!-- Polaroid 23 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('assets/images/prewedding/23-beijo-suave.webp', 'Um Beijo Suave')">
+          <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
+            <img src="assets/images/prewedding/thumbs/23-beijo-suave.webp" alt="Noivo beijando o rosto da noiva" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">A pureza do nosso sentimento</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Elegância & Fé</span>
         </div>
 
-        <!-- Polaroid 7 (Duplicada) -->
-        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform -rotate-3" onclick="openLightbox('https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1200&q=85', 'Celebrando com Amor')">
+        <!-- Polaroid 24 (Duplicada) -->
+        <div class="polaroid-card bg-white p-4 pb-6 rounded-sm w-72 sm:w-80 flex-shrink-0 cursor-pointer transform rotate-3" onclick="openLightbox('assets/images/prewedding/24-cumplicidade.webp', 'Pura Cumplicidade')">
           <div class="overflow-hidden aspect-[4/5] bg-champagne-100 rounded-sm mb-3">
-            <img src="https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=600&q=80" alt="Cerimônia ao ar livre" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy">
+            <img src="assets/images/prewedding/thumbs/24-cumplicidade.webp" alt="Casal abraçado sorrindo" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" loading="lazy" decoding="async">
           </div>
           <p class="font-script text-2xl text-charcoal text-center">Para sempre em nossos corações</p>
           <span class="block text-center font-cinzel text-[10px] tracking-widest text-gold-600 uppercase mt-1">Celebração</span>
@@ -968,7 +1262,7 @@
       <div id="botanical-art-layer">
         <img 
           id="botanical-art-image"
-          src="assets/images/botanical_reference.png" 
+          src="assets/images/botanical_reference.webp" 
           alt="Ilustração Botânica Floral"
           loading="lazy"
           decoding="async"
@@ -1111,43 +1405,31 @@
   <!-- ========================================================================= -->
   <section id="rsvp-section" class="relative w-full min-h-screen py-24 sm:py-32 overflow-hidden flex items-center justify-center bg-black">
     
-    <!-- Background Videos Responsivos (Desktop Horizontal 16:9 & Mobile Vertical 9:16) -->
+    <!-- Background Video Único e Otimizado (Carregado sob demanda via IntersectionObserver) -->
     <div class="rsvp-video-container pointer-events-none z-0">
-      <!-- Versão Desktop: Vídeo Horizontal Nativo (sem corte ou bordas) -->
       <video 
-        id="rsvp-bg-video-desktop" 
-        class="rsvp-video-desktop" 
+        id="rsvp-bg-video" 
+        class="rsvp-video-single" 
         loop 
         muted 
         playsinline 
-        preload="metadata">
-        <source src="assets/videos/rsvp_video_horizontal.mp4" type="video/mp4">
-      </video>
-
-      <!-- Versão Mobile: Vídeo Vertical Nativo -->
-      <video 
-        id="rsvp-bg-video-mobile" 
-        class="rsvp-video-mobile" 
-        loop 
-        muted 
-        playsinline 
-        preload="metadata">
-        <source src="assets/videos/rsvp_video.mp4" type="video/mp4">
+        preload="none"
+        data-src="assets/videos/prewedding_rsvp.mp4">
       </video>
     </div>
 
     <!-- Filtro escuro suave na frente do vídeo para nitidez sem esconder o vídeo -->
-    <div class="absolute inset-0 bg-black/20 z-[1] pointer-events-none"></div>
+    <div class="absolute inset-0 bg-black/25 z-[1] pointer-events-none"></div>
     
     <div class="max-w-3xl w-full mx-auto px-6 relative z-10">
       
       <!-- RSVP Header -->
       <div class="text-center mb-10 flex flex-col items-center">
-        <div class="inline-flex items-center gap-2 text-gold-800 bg-white/40 px-4 py-1.5 rounded-full border border-white/50 shadow-md backdrop-blur-md mb-3">
+        <div class="inline-flex items-center gap-2 text-gold-800 bg-white/85 px-4 py-1.5 rounded-full border border-white/80 shadow-md mb-3">
           <i data-lucide="heart-handshake" class="w-4 h-4 text-gold-600"></i>
           <span class="font-cinzel text-xs uppercase tracking-[0.25em] font-semibold">Confirmação de Presença</span>
         </div>
-        <div class="inline-block bg-white/30 backdrop-blur-md px-6 py-3.5 rounded-2xl border border-white/45 shadow-xl">
+        <div class="inline-block bg-white/80 px-6 py-3.5 rounded-2xl border border-white/80 shadow-xl">
           <h2 class="font-serif text-3xl sm:text-5xl text-charcoal font-semibold italic drop-shadow-sm">
             Celebre Conosco Esse Momento
           </h2>
@@ -1254,26 +1536,32 @@
       </div>
 
       <!-- Botões de Ação do Mural: Explorar Galeria 3D e Upload de Fotos -->
-      <div class="flex flex-wrap items-center justify-center gap-4 mb-12">
-        <button onclick="openGallery3D(0)" class="px-8 py-4 rounded-full bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-charcoal font-bold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-300/80 active:scale-95 group">
-          <i data-lucide="sparkles" class="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform"></i>
-          <span>Explorar Galeria 3D (Tela Cheia)</span>
-        </button>
+      <div class="flex flex-col items-center mb-12 gap-3">
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <button onclick="openGallery3D(0)" class="px-8 py-4 rounded-full bg-gradient-to-r from-gold-600 via-gold-500 to-gold-600 hover:from-gold-500 hover:to-gold-400 text-charcoal font-bold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-300/80 active:scale-95 group">
+            <i data-lucide="sparkles" class="w-4 h-4 text-charcoal group-hover:rotate-12 transition-transform"></i>
+            <span>Explorar Galeria 3D (Tela Cheia)</span>
+          </button>
 
-        <label for="mural-file-input" class="px-8 py-4 rounded-full bg-charcoal hover:bg-black text-champagne-100 hover:text-white font-semibold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-400/40 active:scale-95">
-          <i data-lucide="upload-cloud" class="w-4 h-4 text-gold-400"></i>
-          <span>Subir Fotos da Festa</span>
-        </label>
-        <input type="file" id="mural-file-input" accept="image/*" multiple class="hidden" onchange="handleMuralUpload(event)">
+          <label for="mural-file-input" class="px-8 py-4 rounded-full bg-charcoal hover:bg-black text-champagne-100 hover:text-white font-semibold text-xs tracking-widest uppercase transition-all duration-300 shadow-xl flex items-center gap-3 cursor-pointer hover:scale-105 border border-gold-400/40 active:scale-95">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-gold-400"></i>
+            <span>Subir Fotos da Festa</span>
+          </label>
+          <input type="file" id="mural-file-input" accept="image/*" multiple class="hidden" onchange="handleMuralUpload(event)">
+        </div>
+        <p class="text-[11px] text-warmgray/90 flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-gold-600"></i>
+          <span>Conversor automático ativo: todas as fotos enviadas são otimizadas para WebP leve sem perder qualidade.</span>
+        </p>
       </div>
 
       <!-- Live Mural Grid: Clicar em qualquer foto abre a galeria 3D em tela cheia -->
       <div id="mural-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(0)">
-          <img src="assets/images/imgherofinal.png" alt="Mural 1" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+          <img src="assets/images/prewedding/thumbs/01-depois-de-8-anos.webp" alt="Depois de 8 anos!" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
             <span class="font-semibold flex items-center gap-1.5">
-              <span>Cris & Enock</span>
+              <span>Depois de 8 anos!</span>
               <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
             </span>
             <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
@@ -1281,10 +1569,10 @@
         </div>
 
         <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(1)">
-          <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80" alt="Mural 2" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+          <img src="assets/images/prewedding/thumbs/02-nossa-familia.webp" alt="Nossa Família" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
             <span class="font-semibold flex items-center gap-1.5">
-              <span>Mesa da Família</span>
+              <span>Nossa Família</span>
               <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
             </span>
             <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
@@ -1292,21 +1580,21 @@
         </div>
 
         <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(2)">
-          <img src="assets/images/imgheroinicio.png" alt="Mural 3" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+          <img src="assets/images/prewedding/thumbs/03-aliancas-na-praia.webp" alt="Alianças na Praia" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
             <span class="font-semibold flex items-center gap-1.5">
-              <span>Areias Douradas</span>
+              <span>Alianças na Praia</span>
               <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
             </span>
             <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
           </div>
         </div>
 
-        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(3)">
-          <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80" alt="Mural 4" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+        <div class="relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer" onclick="openGallery3D(17)">
+          <img src="assets/images/prewedding/thumbs/18-beijo-na-rua.webp" alt="Amor Eterno" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
           <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end text-white text-xs">
             <span class="font-semibold flex items-center gap-1.5">
-              <span>Amigos Queridos</span>
+              <span>Amor Eterno</span>
               <i data-lucide="maximize-2" class="w-3 h-3 text-gold-300"></i>
             </span>
             <span class="text-[10px] text-champagne-200">Clique para abrir Galeria 3D</span>
@@ -1322,9 +1610,9 @@
   <!-- ========================================================================= -->
   <section id="faq-section" class="py-24 sm:py-28 bg-gradient-to-b from-champagne-100/70 via-champagne-50 to-[#FAF6EE] relative overflow-hidden text-charcoal border-t border-champagne-300/60">
     
-    <!-- Efeito Sutil de Iluminação Ambiente Dourada -->
-    <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gold-200/20 blur-[100px] pointer-events-none rounded-full"></div>
-    <div class="absolute -bottom-20 right-10 w-[400px] h-[300px] bg-champagne-300/20 blur-[90px] pointer-events-none rounded-full"></div>
+    <!-- Efeito Sutil de Iluminação Ambiente Dourada (radial-gradient puro, zero blur de GPU) -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[380px] pointer-events-none rounded-full" style="background: radial-gradient(ellipse, rgba(252,241,189,0.28) 0%, rgba(252,241,189,0) 70%);"></div>
+    <div class="absolute -bottom-24 right-0 w-[500px] h-[360px] pointer-events-none rounded-full" style="background: radial-gradient(ellipse, rgba(226,209,184,0.28) 0%, rgba(226,209,184,0) 70%);"></div>
 
     <div class="max-w-4xl mx-auto px-6 relative z-10">
       
@@ -1495,10 +1783,10 @@
     <!-- Linha Dourada de Brilho no Topo -->
     <div class="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-gold-400 to-transparent"></div>
 
-    <!-- Efeitos de Luz Ambiente Dourada (Aura Romântica) -->
-    <div class="absolute -top-36 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-gold-500/10 blur-[120px] pointer-events-none rounded-full"></div>
-    <div class="absolute -bottom-36 right-4 w-[420px] h-[300px] bg-gold-600/8 blur-[100px] pointer-events-none rounded-full"></div>
-    <div class="absolute -bottom-36 left-4 w-[420px] h-[300px] bg-gold-600/8 blur-[100px] pointer-events-none rounded-full"></div>
+    <!-- Efeitos de Luz Ambiente Dourada (radial-gradient puro, zero blur de GPU) -->
+    <div class="absolute -top-36 left-1/2 -translate-x-1/2 w-[760px] h-[420px] pointer-events-none rounded-full" style="background: radial-gradient(ellipse, rgba(212,175,55,0.14) 0%, rgba(212,175,55,0) 70%);"></div>
+    <div class="absolute -bottom-36 right-4 w-[460px] h-[340px] pointer-events-none rounded-full" style="background: radial-gradient(ellipse, rgba(184,134,11,0.11) 0%, rgba(184,134,11,0) 70%);"></div>
+    <div class="absolute -bottom-36 left-4 w-[460px] h-[340px] pointer-events-none rounded-full" style="background: radial-gradient(ellipse, rgba(184,134,11,0.11) 0%, rgba(184,134,11,0) 70%);"></div>
 
     <div class="max-w-6xl mx-auto px-6 relative z-10 flex flex-col items-center text-center">
 
@@ -1551,7 +1839,7 @@
       </button>
 
       <div class="w-full max-h-[75vh] overflow-y-auto rounded-xl shadow-inner border border-champagne-300">
-        <img src="assets/images/8kimgconvitefinal.png?v=6" alt="Carta de Convite Cris & Enock" class="w-full h-auto object-contain">
+        <img src="assets/images/convite_preview.webp?v=7" alt="Carta de Convite Cris & Enock" loading="lazy" decoding="async" class="w-full h-auto object-contain">
       </div>
 
       <div class="mt-4 flex flex-wrap items-center justify-center gap-3 w-full">
@@ -1933,7 +2221,7 @@
       lenis.raf(time * 1000);
     });
     // lagSmoothing(0) garante timestamp contínuo e sem saltos bruscos no cálculo de momentum do Lenis
-    gsap.ticker.lagSmoothing(500, 33);
+    gsap.ticker.lagSmoothing(0);
 
     // Navegação suave ao clicar em botões com âncoras (#)
     document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
@@ -2012,7 +2300,8 @@
     });
 
     /* -------------------------------------------------------------------------
-       5. CONTINUOUS INFINITE CAROUSEL INTERACTION
+       5. CONTINUOUS INFINITE CAROUSEL & STORY SECTION OFFSCREEN PAUSE OBSERVERS
+       Pausa animações pesadas quando fora da tela para zerar uso de GPU/CPU
        ------------------------------------------------------------------------- */
     const infiniteCarouselContainer = document.getElementById('infinite-carousel-container');
     if (infiniteCarouselContainer) {
@@ -2024,10 +2313,33 @@
           infiniteCarouselContainer.classList.remove('is-paused');
         }, 1500);
       }, { passive: true });
+
+      const gallerySectionEl = document.getElementById('gallery-section');
+      if (gallerySectionEl && 'IntersectionObserver' in window) {
+        infiniteCarouselContainer.classList.add('is-offscreen');
+        const galleryObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            infiniteCarouselContainer.classList.toggle('is-offscreen', !entry.isIntersecting);
+          });
+        }, { rootMargin: '150px 0px' });
+        galleryObserver.observe(gallerySectionEl);
+      }
+    }
+
+    const storySectionEl = document.getElementById('story-pin-section');
+    if (storySectionEl && 'IntersectionObserver' in window) {
+      storySectionEl.classList.add('is-offscreen');
+      const storyVisObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          storySectionEl.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      }, { rootMargin: '200px 0px' });
+      storyVisObserver.observe(storySectionEl);
     }
 
     /* -------------------------------------------------------------------------
-       6. CANVAS SCROLL SCRUBBING (200 FRAMES) COM BUFFERING INTELIGENTE
+       6. CANVAS SCROLL SCRUBBING (OTIMIZADO: PASSO DE 2 FRAMES + CARGA SOB DEMANDA)
+       Reduz pela metade o uso de RAM/banda mantendo fluidez total a 60fps
        ------------------------------------------------------------------------- */
     const canvas = document.getElementById('canvas-scrub');
     const ctx = canvas ? canvas.getContext('2d', { alpha: false, desynchronized: true }) : null;
@@ -2039,16 +2351,24 @@
     const loaderProgress = document.getElementById('loader-progress');
 
     const TOTAL_FRAMES = 200;
-    const FINAL_8K_PATH = 'assets/images/8kimgconvitefinal.png?v=6';
+    const FRAME_STEP = 2; // Carrega 100 frames espaçados uniformemente (metade da RAM/banda)
+    const TARGET_LOAD_COUNT = Math.ceil(TOTAL_FRAMES / FRAME_STEP);
+    const FINAL_PREVIEW_PATH = 'assets/images/convite_preview.webp?v=7';
     const final8kImg = new Image();
     final8kImg.decoding = 'async';
-    final8kImg.src = FINAL_8K_PATH;
-    final8kImg.onload = () => {
-      if (currentFrameIndex >= 199) {
-        lastRenderedFrame = -1;
-        renderFrame(currentFrameIndex);
-      }
-    };
+    let finalImgRequested = false;
+
+    function requestFinalInviteImg() {
+      if (finalImgRequested) return;
+      finalImgRequested = true;
+      final8kImg.onload = () => {
+        if (currentFrameIndex >= 198) {
+          lastRenderedFrame = -1;
+          renderFrame(currentFrameIndex);
+        }
+      };
+      final8kImg.src = FINAL_PREVIEW_PATH;
+    }
 
     const frames = [];
     let loadedCount = 0;
@@ -2067,7 +2387,7 @@
 
     function resizeCanvas() {
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.1);
       canvas.width = Math.round(window.innerWidth * dpr);
       canvas.height = Math.round(window.innerHeight * dpr);
       lastRenderedFrame = -1;
@@ -2077,14 +2397,14 @@
 
     // Encontra o frame carregado mais próximo para nunca deixar tela preta ou engasgar
     function findClosestFrame(index) {
-      // Quando atingir o final (quadros 199/200), renderiza a imagem 8K em altíssima definição
-      if (index >= 199 && final8kImg.complete && final8kImg.naturalWidth > 0) {
+      // Quando atingir o final (quadros 198..200), renderiza a versão nítida WebP do convite
+      if (index >= 198 && final8kImg.complete && final8kImg.naturalWidth > 0) {
         return final8kImg;
       }
       if (frames[index] && frames[index].complete && frames[index].naturalWidth > 0) {
         return frames[index];
       }
-      for (let offset = 1; offset < 25; offset++) {
+      for (let offset = 1; offset < 30; offset++) {
         const prev = index - offset;
         if (prev >= 1 && frames[prev] && frames[prev].complete && frames[prev].naturalWidth > 0) {
           return frames[prev];
@@ -2187,12 +2507,13 @@
       img.onload = () => {
         loadedCount++;
         if (loaderProgress) {
-          loaderProgress.textContent = `${Math.round((loadedCount / TOTAL_FRAMES) * 100)}%`;
+          const pct = Math.min(100, Math.round((loadedCount / TARGET_LOAD_COUNT) * 100));
+          loaderProgress.textContent = `${pct}%`;
         }
         if (i === 1) {
           resizeCanvas();
         }
-        if (loadedCount >= 10 && canvasLoader && canvasLoader.style.opacity !== '0') {
+        if (loadedCount >= 8 && canvasLoader && canvasLoader.style.opacity !== '0') {
           canvasLoader.style.opacity = '0';
           setTimeout(() => { canvasLoader.style.display = 'none'; }, 400);
         }
@@ -2201,21 +2522,18 @@
       frames[i] = img;
     }
 
-    // Carrega o Frame 1 imediatamente para render inicial
-    loadSingleFrame(1, () => {
-      resizeCanvas();
-    });
-
-    // Pré-carregamento progressivo em 2 etapas:
-    // 1. Sparse skeleton (a cada 8 frames) para cobrir 100% da linha do tempo rapidamente
-    // 2. Preenchimento fluido dos frames intermediários sem roubar CPU da rolagem
+    // Pré-carregamento progressivo sob demanda (somente quando o visitante se aproxima do convite)
     let framesLoadingStarted = false;
     function startProgressiveFrameLoading() {
       if (framesLoadingStarted) return;
       framesLoadingStarted = true;
 
+      loadSingleFrame(1, () => resizeCanvas());
+      requestFinalInviteImg();
+
+      // 1. Esqueleto rápido (a cada 10 frames) para resposta imediata no scroll
       const sparseFrames = [];
-      for (let i = 1; i <= TOTAL_FRAMES; i += 8) {
+      for (let i = 1; i <= TOTAL_FRAMES; i += 10) {
         sparseFrames.push(i);
       }
       if (sparseFrames[sparseFrames.length - 1] !== TOTAL_FRAMES) {
@@ -2224,46 +2542,51 @@
 
       let sparseIdx = 0;
       function loadNextSparseBatch() {
-        const batch = sparseFrames.slice(sparseIdx, sparseIdx + 6);
+        const batch = sparseFrames.slice(sparseIdx, sparseIdx + 4);
         batch.forEach(idx => loadSingleFrame(idx));
-        sparseIdx += 6;
+        sparseIdx += 4;
         if (sparseIdx < sparseFrames.length) {
-          setTimeout(loadNextSparseBatch, 80);
+          setTimeout(loadNextSparseBatch, 90);
         } else {
-          loadRemainingFrames(2);
+          loadRemainingFrames();
         }
       }
       loadNextSparseBatch();
 
-      function loadRemainingFrames(startFrom) {
-        let current = startFrom;
-        const BATCH = 6;
+      // 2. Preenchimento dos frames restantes (passo de 2 = 100 frames no total)
+      function loadRemainingFrames() {
+        const queue = [];
+        for (let i = 1; i <= TOTAL_FRAMES; i += FRAME_STEP) {
+          if (!frames[i]) queue.push(i);
+        }
+        let qIdx = 0;
+        const BATCH = 4;
         function runBatch() {
-          if (current > TOTAL_FRAMES) return;
-          const end = Math.min(current + BATCH, TOTAL_FRAMES + 1);
-          for (let i = current; i < end; i++) {
-            if (!frames[i]) loadSingleFrame(i);
+          if (qIdx >= queue.length) return;
+          const end = Math.min(qIdx + BATCH, queue.length);
+          for (let k = qIdx; k < end; k++) {
+            loadSingleFrame(queue[k]);
           }
-          current = end;
-          if (current <= TOTAL_FRAMES) {
+          qIdx = end;
+          if (qIdx < queue.length) {
             if ('requestIdleCallback' in window) {
-              requestIdleCallback(runBatch, { timeout: 400 });
+              requestIdleCallback(runBatch, { timeout: 350 });
             } else {
-              setTimeout(runBatch, 100);
+              setTimeout(runBatch, 110);
             }
           }
         }
         if ('requestIdleCallback' in window) {
-          requestIdleCallback(runBatch, { timeout: 500 });
+          requestIdleCallback(runBatch, { timeout: 400 });
         } else {
-          setTimeout(runBatch, 150);
+          setTimeout(runBatch, 140);
         }
       }
     }
 
-    // Inicia carregamento antecipado ao se aproximar da seção do convite
+    // Inicia carregamento apenas quando o visitante se aproximar da seção do convite
     const conviteSectionEl = document.getElementById('convite-scroll-section');
-    if (conviteSectionEl) {
+    if (conviteSectionEl && 'IntersectionObserver' in window) {
       const conviteObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -2271,14 +2594,10 @@
             conviteObserver.disconnect();
           }
         });
-      }, { rootMargin: '800px 0px' });
+      }, { rootMargin: '900px 0px' });
       conviteObserver.observe(conviteSectionEl);
-    }
-    // Fallback apenas quando o navegador estiver 100% ocioso
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => setTimeout(startProgressiveFrameLoading, 5000));
     } else {
-      setTimeout(startProgressiveFrameLoading, 7000);
+      startProgressiveFrameLoading();
     }
 
     // GSAP ScrollTrigger Scrubbing Sequence (Interpolação contínua e suave a 60/120fps)
@@ -2338,18 +2657,30 @@
         return gallery3DImages;
       }
       return [
-        { src: 'assets/images/imgherofinal.png', alt: 'Cris & Enock — Noivos' },
-        { src: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80', alt: 'Mesa da Família' },
-        { src: 'assets/images/imgheroinicio.png', alt: 'Areias Douradas' },
-        { src: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80', alt: 'Amigos Queridos' },
-        { src: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85', alt: 'Olhares que se Cruzam' },
-        { src: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=1200&q=85', alt: 'A Promessa' },
-        { src: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85', alt: 'Caminho a Dois' },
-        { src: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1200&q=85', alt: 'Sorrisos Compartilhados' },
-        { src: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1200&q=85', alt: 'O Abraço Seguro' },
-        { src: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1200&q=85', alt: 'Celebrando com Amor' },
-        { src: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1200&q=85', alt: 'Brinde dos Padrinhos' },
-        { src: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85', alt: 'Flores & Luzes' }
+        { src: 'assets/images/prewedding/01-depois-de-8-anos.webp', alt: 'Cris & Enock — Depois de 8 anos!' },
+        { src: 'assets/images/prewedding/02-nossa-familia.webp', alt: 'Nossa Família — Nossa Maior Bênção' },
+        { src: 'assets/images/prewedding/03-aliancas-na-praia.webp', alt: 'As Alianças na Praia' },
+        { src: 'assets/images/prewedding/04-coracao-de-areia.webp', alt: 'Coração de Areia & Promessa' },
+        { src: 'assets/images/prewedding/05-buque-e-aliancas.webp', alt: 'Buquê & Alianças na Areia' },
+        { src: 'assets/images/prewedding/06-maos-no-mar.webp', alt: 'Mãos Dadas Diante do Mar' },
+        { src: 'assets/images/prewedding/07-sorrisos-na-praia.webp', alt: 'Sorrisos à Beira-Mar' },
+        { src: 'assets/images/prewedding/08-horizonte-a-dois.webp', alt: 'Olhando Juntos para o Horizonte' },
+        { src: 'assets/images/prewedding/09-abraco-no-pier.webp', alt: 'Abraço no Píer' },
+        { src: 'assets/images/prewedding/10-olhares-no-pier.webp', alt: 'Olhares de Cumplicidade' },
+        { src: 'assets/images/prewedding/11-promessa-nas-maos.webp', alt: 'Nossas Mãos, Nossa Promessa' },
+        { src: 'assets/images/prewedding/12-caminhando-juntos.webp', alt: 'Caminhando Lado a Lado' },
+        { src: 'assets/images/prewedding/13-passeio-no-centro.webp', alt: 'Passeio pelo Centro Histórico' },
+        { src: 'assets/images/prewedding/14-carinho-e-chapeu.webp', alt: 'Carinho & Ternura' },
+        { src: 'assets/images/prewedding/15-diante-da-igreja.webp', alt: 'Diante da Igreja' },
+        { src: 'assets/images/prewedding/16-sob-o-ceu-azul.webp', alt: 'Sob o Céu Azul' },
+        { src: 'assets/images/prewedding/17-baloes-do-amor.webp', alt: 'Balões do Amor' },
+        { src: 'assets/images/prewedding/18-beijo-na-rua.webp', alt: 'Beijo Apaixonado' },
+        { src: 'assets/images/prewedding/19-porta-azul.webp', alt: 'Sentados na Porta Azul' },
+        { src: 'assets/images/prewedding/20-coracoes-vermelhos.webp', alt: 'Corações & Sorrisos' },
+        { src: 'assets/images/prewedding/21-mesma-direcao.webp', alt: 'Seguindo na Mesma Direção' },
+        { src: 'assets/images/prewedding/22-luz-do-amor.webp', alt: 'Luz do Nosso Amor' },
+        { src: 'assets/images/prewedding/23-beijo-suave.webp', alt: 'Um Beijo Suave' },
+        { src: 'assets/images/prewedding/24-cumplicidade.webp', alt: 'Pura Cumplicidade' }
       ];
     }
 
@@ -2675,12 +3006,14 @@
       } catch (err) {}
 
       // Chuva de confetes solene
-      confetti({
-        particleCount: 120,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#D4AF37', '#EBDDCB', '#ffffff', '#BD9F73']
-      });
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 120,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#D4AF37', '#EBDDCB', '#ffffff', '#BD9F73']
+        });
+      }
 
       rsvpModalText.innerHTML = `<strong>${titularNome}</strong>, sua presença está confirmada com sucesso! Muito obrigado pelo carinho. Mal podemos esperar para brindar e celebrar esse dia inesquecível ao seu lado!`;
 
@@ -2699,9 +3032,107 @@
     }
 
     /* -------------------------------------------------------------------------
-       9. MURAL UPLOAD HANDLING
-       Fotos enviadas vão direto para a Galeria 3D sem alterar o grid inicial
+       9. MURAL UPLOAD HANDLING + CONVERSOR & COMPRESSOR AUTOMÁTICO DE IMAGENS
+       Converte qualquer foto enviada pelos convidados (JPG, PNG, etc.) para WebP
+       otimizado (max 1280px, ~60-150KB) + miniatura (480px, ~15-25KB) no próprio
+       navegador, garantindo que as imagens nunca pesem ou travem o site.
        ------------------------------------------------------------------------- */
+    const _supportsWebpExport = (() => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 1;
+        c.height = 1;
+        return c.toDataURL('image/webp').startsWith('data:image/webp');
+      } catch (e) {
+        return false;
+      }
+    })();
+
+    function formatFileSize(bytes) {
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    function dataUrlByteSize(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      if (idx === -1) return dataUrl.length;
+      return Math.round((dataUrl.length - idx - 1) * 0.75);
+    }
+
+    async function loadBitmapOrImage(file) {
+      if (typeof createImageBitmap === 'function') {
+        try {
+          const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+          return { source: bitmap, width: bitmap.width, height: bitmap.height, cleanup: () => bitmap.close() };
+        } catch (err) {
+          // Fallback para navegadores sem suporte a imageOrientation em createImageBitmap
+        }
+      }
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, cleanup: () => URL.revokeObjectURL(url) });
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    function renderResizedDataUrl(source, srcW, srcH, maxDim, startQuality, maxBytes) {
+      const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+      const dstW = Math.max(1, Math.round(srcW * scale));
+      const dstH = Math.max(1, Math.round(srcH * scale));
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = dstW;
+      offCanvas.height = dstH;
+      const offCtx = offCanvas.getContext('2d', { alpha: false });
+      offCtx.imageSmoothingEnabled = true;
+      offCtx.imageSmoothingQuality = 'high';
+      offCtx.drawImage(source, 0, 0, dstW, dstH);
+
+      const mime = _supportsWebpExport ? 'image/webp' : 'image/jpeg';
+      let quality = startQuality;
+      let dataUrl = offCanvas.toDataURL(mime, quality);
+      let bytes = dataUrlByteSize(dataUrl);
+
+      // Compressão adaptativa: reduz qualidade gradualmente se ainda passar do teto
+      while (maxBytes && bytes > maxBytes && quality > 0.50) {
+        quality = Number((quality - 0.10).toFixed(2));
+        dataUrl = offCanvas.toDataURL(mime, quality);
+        bytes = dataUrlByteSize(dataUrl);
+      }
+
+      // Libera buffer do canvas imediatamente
+      offCanvas.width = 0;
+      offCanvas.height = 0;
+
+      return { dataUrl, bytes };
+    }
+
+    async function optimizeUploadedImage(file) {
+      const loaded = await loadBitmapOrImage(file);
+      try {
+        // Versão principal (Lightbox & Galeria 3D): max 1280px, teto ~160 KB
+        const full = renderResizedDataUrl(loaded.source, loaded.width, loaded.height, 1280, 0.78, 165 * 1024);
+        // Miniatura ultra-leve (Grid do Mural): max 480px, teto ~35 KB
+        const thumb = renderResizedDataUrl(loaded.source, loaded.width, loaded.height, 480, 0.72, 35 * 1024);
+        return {
+          fullSrc: full.dataUrl,
+          thumbSrc: thumb.dataUrl,
+          originalBytes: file.size || full.bytes,
+          optimizedBytes: full.bytes
+        };
+      } finally {
+        loaded.cleanup();
+      }
+    }
+
     function showMuralToast(message, iconName = 'camera') {
       let toast = document.getElementById('mural-toast');
       if (!toast) {
@@ -2722,64 +3153,87 @@
       window._muralToastTimeout = setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transform = 'translate(-50%, 12px)';
-      }, 3500);
+      }, 4200);
     }
 
-    function handleMuralUpload(event) {
-      const files = Array.from(event.target.files || []);
+    async function handleMuralUpload(event) {
+      const files = Array.from(event.target.files || []).filter(f => f.type && f.type.startsWith('image/'));
+      event.target.value = '';
       if (!files.length) return;
 
-      let uploadedCount = 0;
-      files.forEach((file, index) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const base64Img = e.target.result;
+      showMuralToast(
+        files.length > 1 ? `Otimizando ${files.length} fotos automaticamente...` : 'Otimizando foto automaticamente...',
+        'zap'
+      );
 
-          // Adiciona a foto instantaneamente à fila da Galeria 3D
+      let uploadedCount = 0;
+      let totalOriginalBytes = 0;
+      let totalOptimizedBytes = 0;
+      const muralGrid = document.getElementById('mural-grid');
+
+      for (const file of files) {
+        try {
+          const result = await optimizeUploadedImage(file);
+          totalOriginalBytes += result.originalBytes;
+          totalOptimizedBytes += result.optimizedBytes;
+
+          // Adiciona a foto otimizada à fila da Galeria 3D e Lightbox
+          let newPhotoIdx = 0;
           if (typeof addImageToGallery3D === 'function') {
-            addImageToGallery3D(base64Img, 'Foto enviada pelos convidados');
+            newPhotoIdx = addImageToGallery3D(result.fullSrc, 'Foto enviada pelos convidados');
           }
 
-          // Adiciona a foto diretamente ao grid visual da página para feedback imediato aos convidados
-          const muralGrid = document.getElementById('mural-grid');
+          // Renderiza no grid usando a miniatura ultra-leve (~15-30 KB)
           if (muralGrid) {
             const newCard = document.createElement('div');
             newCard.className = "relative group rounded-2xl overflow-hidden aspect-square bg-champagne-200 shadow-md cursor-pointer border-2 border-gold-400/80 transition-all duration-300 hover:scale-[1.02]";
+            const targetIdx = newPhotoIdx;
             newCard.onclick = () => {
-              if (typeof openGallery3D === 'function') openGallery3D(0);
+              if (typeof openGallery3D === 'function') openGallery3D(targetIdx);
             };
             newCard.innerHTML = `
-              <img src="${base64Img}" alt="Foto dos Convidados" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+              <img src="${result.thumbSrc}" alt="Foto dos Convidados" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
               <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end text-white text-xs">
                 <span class="font-semibold flex items-center gap-1.5 text-gold-300 text-[11px]">
                   <span>Sua Foto 📸</span>
                   <i data-lucide="maximize-2" class="w-3 h-3"></i>
                 </span>
-                <span class="text-[9px] text-champagne-200">No Mural ao Vivo!</span>
+                <span class="text-[9px] text-champagne-200">Otimizada • ${formatFileSize(result.optimizedBytes)}</span>
               </div>
             `;
             muralGrid.prepend(newCard);
-            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
           }
 
           uploadedCount++;
-          if (uploadedCount === files.length) {
-            confetti({
-              particleCount: 95,
-              spread: 80,
-              origin: { y: 0.6 },
-              colors: ['#D4AF37', '#ffffff', '#BE9F73']
-            });
+          // Cede controle ao navegador entre arquivos para manter 60fps sem travamentos
+          await new Promise(r => setTimeout(r, 16));
+        } catch (err) {
+          console.warn('Erro ao otimizar imagem enviada:', err);
+        }
+      }
 
-            const msg = files.length > 1
-              ? `${files.length} fotos enviadas com sucesso!`
-              : 'Foto enviada com sucesso! ✨';
-            showMuralToast(msg, 'check-circle');
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-      event.target.value = '';
+      if (uploadedCount > 0) {
+        if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        if (typeof confetti === 'function') {
+          confetti({
+            particleCount: 85,
+            spread: 75,
+            origin: { y: 0.6 },
+            colors: ['#D4AF37', '#ffffff', '#BE9F73']
+          });
+        }
+
+        const savingsPct = totalOriginalBytes > 0
+          ? Math.max(0, Math.round((1 - totalOptimizedBytes / totalOriginalBytes) * 100))
+          : 0;
+        const sizeInfo = savingsPct >= 10
+          ? ` (${formatFileSize(totalOriginalBytes)} → ${formatFileSize(totalOptimizedBytes)} • -${savingsPct}%)`
+          : ` (${formatFileSize(totalOptimizedBytes)})`;
+        const msg = uploadedCount > 1
+          ? `${uploadedCount} fotos otimizadas e enviadas${sizeInfo}`
+          : `Foto otimizada e enviada${sizeInfo}`;
+        showMuralToast(msg, 'check-circle');
+      }
     }
 
     /* -------------------------------------------------------------------------
@@ -2829,37 +3283,33 @@ END:VCALENDAR`;
     }
 
     const rsvpSectionEl = document.getElementById('rsvp-section');
-    const rsvpDesktopVideo = document.getElementById('rsvp-bg-video-desktop');
-    const rsvpMobileVideo = document.getElementById('rsvp-bg-video-mobile');
-    if (rsvpSectionEl) {
+    const rsvpBgVideo = document.getElementById('rsvp-bg-video');
+    let rsvpVideoLoaded = false;
+    if (rsvpSectionEl && rsvpBgVideo) {
       const rsvpObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) {
-            // Fora de tela: pausa IMEDIATAMENTE ambos os vídeos para zerar uso de GPU
-            if (rsvpDesktopVideo && !rsvpDesktopVideo.paused) {
-              try { rsvpDesktopVideo.pause(); } catch(e) {}
-            }
-            if (rsvpMobileVideo && !rsvpMobileVideo.paused) {
-              try { rsvpMobileVideo.pause(); } catch(e) {}
+            if (!rsvpBgVideo.paused) {
+              try { rsvpBgVideo.pause(); } catch(e) {}
             }
           } else {
-            // Dentro de tela: toca apenas o vídeo nativo do dispositivo
-            const isDesktop = window.innerWidth >= 768;
-            const targetVideo = isDesktop ? rsvpDesktopVideo : rsvpMobileVideo;
-            const otherVideo = isDesktop ? rsvpMobileVideo : rsvpDesktopVideo;
-
-            if (otherVideo && !otherVideo.paused) {
-              try { otherVideo.pause(); } catch(e) {}
+            if (!rsvpVideoLoaded) {
+              const src = rsvpBgVideo.getAttribute('data-src');
+              if (src) {
+                rsvpBgVideo.src = src;
+                rsvpBgVideo.load();
+              }
+              rsvpVideoLoaded = true;
             }
-            if (targetVideo && targetVideo.paused) {
-              const playPromise = targetVideo.play();
+            if (rsvpBgVideo.paused) {
+              const playPromise = rsvpBgVideo.play();
               if (playPromise !== undefined) {
                 playPromise.catch(() => {});
               }
             }
           }
         });
-      }, { rootMargin: '50px 0px' });
+      }, { rootMargin: '250px 0px' });
       rsvpObserver.observe(rsvpSectionEl);
     }
 
@@ -2992,18 +3442,30 @@ END:VCALENDAR`;
        recomeça do início, atualizando em tempo real com fotos dos convidados.
        ========================================================================= */
     const defaultWeddingImages = [
-      { src: 'assets/images/imgherofinal.png', alt: 'Cris & Enock — Noivos' },
-      { src: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80', alt: 'Mesa da Família' },
-      { src: 'assets/images/imgheroinicio.png', alt: 'Areias Douradas' },
-      { src: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80', alt: 'Amigos Queridos' },
-      { src: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85', alt: 'Olhares que se Cruzam' },
-      { src: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=1200&q=85', alt: 'A Promessa' },
-      { src: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1200&q=85', alt: 'Caminho a Dois' },
-      { src: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1200&q=85', alt: 'Sorrisos Compartilhados' },
-      { src: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1200&q=85', alt: 'O Abraço Seguro' },
-      { src: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1200&q=85', alt: 'Celebrando com Amor' },
-      { src: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1200&q=85', alt: 'Brinde dos Padrinhos' },
-      { src: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85', alt: 'Flores & Luzes' }
+      { src: 'assets/images/prewedding/01-depois-de-8-anos.webp', alt: 'Cris & Enock — Depois de 8 anos!' },
+      { src: 'assets/images/prewedding/02-nossa-familia.webp', alt: 'Nossa Família — Nossa Maior Bênção' },
+      { src: 'assets/images/prewedding/03-aliancas-na-praia.webp', alt: 'As Alianças na Praia' },
+      { src: 'assets/images/prewedding/04-coracao-de-areia.webp', alt: 'Coração de Areia & Promessa' },
+      { src: 'assets/images/prewedding/05-buque-e-aliancas.webp', alt: 'Buquê & Alianças na Areia' },
+      { src: 'assets/images/prewedding/06-maos-no-mar.webp', alt: 'Mãos Dadas Diante do Mar' },
+      { src: 'assets/images/prewedding/07-sorrisos-na-praia.webp', alt: 'Sorrisos à Beira-Mar' },
+      { src: 'assets/images/prewedding/08-horizonte-a-dois.webp', alt: 'Olhando Juntos para o Horizonte' },
+      { src: 'assets/images/prewedding/09-abraco-no-pier.webp', alt: 'Abraço no Píer' },
+      { src: 'assets/images/prewedding/10-olhares-no-pier.webp', alt: 'Olhares de Cumplicidade' },
+      { src: 'assets/images/prewedding/11-promessa-nas-maos.webp', alt: 'Nossas Mãos, Nossa Promessa' },
+      { src: 'assets/images/prewedding/12-caminhando-juntos.webp', alt: 'Caminhando Lado a Lado' },
+      { src: 'assets/images/prewedding/13-passeio-no-centro.webp', alt: 'Passeio pelo Centro Histórico' },
+      { src: 'assets/images/prewedding/14-carinho-e-chapeu.webp', alt: 'Carinho & Ternura' },
+      { src: 'assets/images/prewedding/15-diante-da-igreja.webp', alt: 'Diante da Igreja' },
+      { src: 'assets/images/prewedding/16-sob-o-ceu-azul.webp', alt: 'Sob o Céu Azul' },
+      { src: 'assets/images/prewedding/17-baloes-do-amor.webp', alt: 'Balões do Amor' },
+      { src: 'assets/images/prewedding/18-beijo-na-rua.webp', alt: 'Beijo Apaixonado' },
+      { src: 'assets/images/prewedding/19-porta-azul.webp', alt: 'Sentados na Porta Azul' },
+      { src: 'assets/images/prewedding/20-coracoes-vermelhos.webp', alt: 'Corações & Sorrisos' },
+      { src: 'assets/images/prewedding/21-mesma-direcao.webp', alt: 'Seguindo na Mesma Direção' },
+      { src: 'assets/images/prewedding/22-luz-do-amor.webp', alt: 'Luz do Nosso Amor' },
+      { src: 'assets/images/prewedding/23-beijo-suave.webp', alt: 'Um Beijo Suave' },
+      { src: 'assets/images/prewedding/24-cumplicidade.webp', alt: 'Pura Cumplicidade' }
     ];
 
     let gallery3DImages = [...defaultWeddingImages];
@@ -3071,9 +3533,27 @@ END:VCALENDAR`;
       maxBlur: 4.5
     };
 
-    const g3Raycaster = typeof THREE !== 'undefined' ? new THREE.Raycaster() : null;
-    const g3Mouse = typeof THREE !== 'undefined' ? new THREE.Vector2(-10, -10) : null;
+    let g3Raycaster = null;
+    let g3Mouse = null;
     let hoveredPlaneIndex = -1;
+    let _threeLoadPromise = null;
+
+    function ensureThreeLoaded() {
+      if (typeof THREE !== 'undefined') return Promise.resolve();
+      if (_threeLoadPromise) return _threeLoadPromise;
+      _threeLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = (err) => {
+          _threeLoadPromise = null;
+          reject(err);
+        };
+        document.head.appendChild(script);
+      });
+      return _threeLoadPromise;
+    }
 
     function isMobileView() {
       return window.innerWidth < 768 || (window.innerWidth / window.innerHeight < 1.05);
@@ -3143,13 +3623,13 @@ END:VCALENDAR`;
           void main() {
             vec4 color = texture2D(map, vUv);
             
-            if (blurAmount > 0.0) {
-              vec2 texelSize = vec2(0.0016, 0.0016);
+            if (blurAmount > 0.05) {
+              vec2 texelSize = vec2(0.0022, 0.0022);
               vec4 blurred = vec4(0.0);
               float total = 0.0;
               
-              for (float x = -2.0; x <= 2.0; x += 1.0) {
-                for (float y = -2.0; y <= 2.0; y += 1.0) {
+              for (float x = -1.0; x <= 1.0; x += 1.0) {
+                for (float y = -1.0; y <= 1.0; y += 1.0) {
                   vec2 offset = vec2(x, y) * texelSize * blurAmount;
                   float weight = 1.0 / (1.0 + length(vec2(x, y)));
                   blurred += texture2D(map, vUv + offset) * weight;
@@ -3312,13 +3792,15 @@ END:VCALENDAR`;
       const mobile = isMobileView();
 
       if (!gallery3DInitialized) {
+        g3Raycaster = new THREE.Raycaster();
+        g3Mouse = new THREE.Vector2(-10, -10);
         g3Renderer = new THREE.WebGLRenderer({
           canvas: gallery3DCanvas,
           antialias: true,
           alpha: true,
           powerPreference: 'high-performance'
         });
-        g3Renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        g3Renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         g3Renderer.setSize(width, height);
 
         g3Scene = new THREE.Scene();
@@ -3326,7 +3808,7 @@ END:VCALENDAR`;
         g3Camera.position.set(0, 0, 0);
 
         g3Clock = new THREE.Clock();
-        g3PlaneGeo = new THREE.PlaneGeometry(1, 1, 32, 32);
+        g3PlaneGeo = new THREE.PlaneGeometry(1, 1, 16, 16);
 
         setupGallery3DInteractions();
         gallery3DInitialized = true;
@@ -3562,8 +4044,19 @@ END:VCALENDAR`;
       g3Renderer.render(g3Scene, g3Camera);
     }
 
-    function openGallery3D(initialIndex = 0) {
+    async function openGallery3D(initialIndex = 0) {
       if (window.lenis) lenis.stop();
+
+      if (typeof THREE === 'undefined') {
+        showMuralToast('Preparando Galeria 3D...', 'sparkles');
+        try {
+          await ensureThreeLoaded();
+        } catch (err) {
+          if (window.lenis) lenis.start();
+          showMuralToast('Não foi possível abrir a Galeria 3D agora.', 'alert-circle');
+          return;
+        }
+      }
 
       const modal = document.getElementById('gallery-3d-modal');
       modal.style.display = 'block';
@@ -3610,16 +4103,25 @@ END:VCALENDAR`;
       }, 500);
     }
 
-    // Adiciona foto enviada pelos convidados à sequência contínua e salva no LocalStorage
+    // Adiciona foto enviada pelos convidados à sequência contínua e salva no LocalStorage com proteção de cota
     function addImageToGallery3D(src, alt) {
       const newPhoto = { src, alt: alt || 'Foto enviada pelos convidados' };
+      const newIndex = gallery3DImages.length;
       gallery3DImages.push(newPhoto);
 
       try {
         const saved = JSON.parse(localStorage.getItem('wedding_guest_photos') || '[]');
         if (!saved.some(p => p.src === src)) {
           saved.push(newPhoto);
-          localStorage.setItem('wedding_guest_photos', JSON.stringify(saved));
+          // Garante que o LocalStorage nunca estoure (remove as mais antigas se exceder a cota do navegador)
+          while (saved.length > 0) {
+            try {
+              localStorage.setItem('wedding_guest_photos', JSON.stringify(saved));
+              break;
+            } catch (quotaErr) {
+              saved.shift();
+            }
+          }
         }
       } catch(err) {}
 
@@ -3627,6 +4129,8 @@ END:VCALENDAR`;
       if (gallery3DActive && g3Scene && g3Planes.length < (isMobileView() ? 6 : 8)) {
         buildPlanesSequence(g3HeadSeq);
       }
+
+      return newIndex;
     }
 
     /* -------------------------------------------------------------------------
