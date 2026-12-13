@@ -236,7 +236,6 @@
       transform-origin: bottom center;
       transform: scaleY(0.25);
       animation: soundwave 1.2s ease-in-out infinite alternate;
-      will-change: transform;
     }
     .eq-bar:nth-child(1) { animation-delay: 0.1s; }
     .eq-bar:nth-child(2) { animation-delay: 0.3s; }
@@ -457,7 +456,7 @@
       muted 
       playsinline 
       preload="auto">
-      <source src="assets/videos/hero_intro.mp4" type="video/mp4">
+      <source src="assets/videos/hero_intro.mp4?v=9" type="video/mp4">
       Seu navegador não suporta vídeos HTML5.
     </video>
 
@@ -465,7 +464,7 @@
     <div 
       id="hero-final-img" 
       class="absolute inset-0 w-full h-full bg-cover bg-center opacity-0 transition-opacity duration-1000 scale-100"
-      style="background-image: url('assets/images/imgherofinal.webp'); z-index: 1;">
+      style="background-image: url('assets/images/imgherofinal.webp?v=9'); z-index: 1;">
     </div>
 
     <!-- Degradê Suave de Baixo para Cima (transição orgânica sem marcas ou corte no meio) -->
@@ -514,7 +513,7 @@
       <div class="mt-6 flex flex-col items-center opacity-85 hover:opacity-100 transition-opacity">
         <span class="text-[9px] uppercase tracking-[0.3em] text-champagne-300/90 mb-1.5 font-light">Role para ver mais</span>
         <div class="w-5 h-8 rounded-full border border-gold-400/50 flex items-start justify-center p-1">
-          <div class="w-1 h-2 rounded-full bg-gold-400 animate-bounce"></div>
+          <div class="w-1 h-2 rounded-full bg-gold-400"></div>
         </div>
       </div>
 
@@ -1090,18 +1089,17 @@
   <!-- ========================================================================= -->
   <section id="rsvp-section" class="relative w-full min-h-screen py-24 sm:py-32 overflow-hidden flex items-center justify-center bg-black">
     
-    <!-- Background Video Único e Otimizado (H.264 Main 3.1, 2.1 MB, reprodução garantida) -->
+    <!-- Background Video Único e Otimizado (H.264 Main 3.1, 2.1 MB, decodificado só quando visível) -->
     <div class="rsvp-video-container pointer-events-none z-0">
       <video 
         id="rsvp-bg-video" 
         class="rsvp-video-single" 
-        src="assets/videos/prewedding_rsvp.mp4"
-        autoplay
+        src="assets/videos/prewedding_rsvp.mp4?v=9"
         loop 
         muted 
         playsinline 
         preload="metadata">
-        <source src="assets/videos/prewedding_rsvp.mp4" type="video/mp4">
+        <source src="assets/videos/prewedding_rsvp.mp4?v=9" type="video/mp4">
       </video>
     </div>
 
@@ -1518,7 +1516,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: CARTA DE CONVITE EM ALTA RESOLUÇÃO                                  -->
   <!-- ========================================================================= -->
-  <div id="invitation-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+  <div id="invitation-modal" class="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none;">
     <div class="relative max-w-2xl w-full bg-champagne-50 rounded-3xl overflow-hidden shadow-2xl border border-gold-400/60 p-4 sm:p-6 flex flex-col items-center">
       
       <button onclick="closeInvitationModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-charcoal text-white hover:bg-gold-600 transition-colors flex items-center justify-center z-10 shadow-lg cursor-pointer">
@@ -1551,7 +1549,7 @@
     <canvas id="gallery-3d-canvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing z-0" style="touch-action: none;"></canvas>
 
     <!-- Botão Fechar (Único elemento de controle fixo no topo direito) -->
-    <button onclick="closeGallery3D()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/60 hover:bg-black/90 text-white hover:text-gold-300 backdrop-blur-md border border-white/20 hover:border-gold-400/80 transition-all duration-300 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto" title="Fechar Galeria (ESC)">
+    <button onclick="closeGallery3D()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/75 hover:bg-black/95 text-white hover:text-gold-300 border border-white/20 hover:border-gold-400/80 transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto" title="Fechar Galeria (ESC)">
       <i data-lucide="x" class="w-5 h-5 sm:w-6 sm:h-6"></i>
     </button>
 
@@ -1570,20 +1568,20 @@
   <!-- ========================================================================= -->
   <!-- MODAL: LIGHTBOX DE FOTOS COM NAVEGAÇÃO (SETAS ANTERIOR / PRÓXIMO)        -->
   <!-- ========================================================================= -->
-  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300 select-none" style="display: none;" onclick="closeLightbox()">
+  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/94 flex items-center justify-center p-3 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300 select-none" style="display: none;" onclick="closeLightbox()">
     
     <!-- Botão Fechar (Topo Direito) -->
-    <button onclick="closeLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/60 hover:bg-black/90 text-white hover:text-gold-300 backdrop-blur-md border border-white/20 hover:border-gold-400/80 transition-all duration-300 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto" title="Fechar (ESC)">
+    <button onclick="closeLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/75 hover:bg-black/95 text-white hover:text-gold-300 border border-white/20 hover:border-gold-400/80 transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto" title="Fechar (ESC)">
       <i data-lucide="x" class="w-5 h-5 sm:w-6 sm:h-6"></i>
     </button>
 
     <!-- Botão Seta para Trás (Foto Anterior) -->
-    <button id="lightbox-prev-btn" onclick="navigateLightbox(-1); event.stopPropagation();" class="fixed left-2 sm:left-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-black/90 text-white hover:text-gold-300 backdrop-blur-md border border-white/25 hover:border-gold-400/80 transition-all duration-300 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto group" title="Foto Anterior (Seta Esquerda)">
+    <button id="lightbox-prev-btn" onclick="navigateLightbox(-1); event.stopPropagation();" class="fixed left-2 sm:left-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black/75 hover:bg-black/95 text-white hover:text-gold-300 border border-white/25 hover:border-gold-400/80 transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto group" title="Foto Anterior (Seta Esquerda)">
       <i data-lucide="chevron-left" class="w-6 h-6 sm:w-8 sm:h-8 group-hover:-translate-x-0.5 transition-transform"></i>
     </button>
 
     <!-- Botão Seta para Frente (Próxima Foto) -->
-    <button id="lightbox-next-btn" onclick="navigateLightbox(1); event.stopPropagation();" class="fixed right-2 sm:right-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black/60 hover:bg-black/90 text-white hover:text-gold-300 backdrop-blur-md border border-white/25 hover:border-gold-400/80 transition-all duration-300 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto group" title="Próxima Foto (Seta Direita)">
+    <button id="lightbox-next-btn" onclick="navigateLightbox(1); event.stopPropagation();" class="fixed right-2 sm:right-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-black/75 hover:bg-black/95 text-white hover:text-gold-300 border border-white/25 hover:border-gold-400/80 transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-2xl active:scale-90 pointer-events-auto group" title="Próxima Foto (Seta Direita)">
       <i data-lucide="chevron-right" class="w-6 h-6 sm:w-8 sm:h-8 group-hover:translate-x-0.5 transition-transform"></i>
     </button>
 
@@ -1598,7 +1596,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: CONFIRMAÇÃO DE PRESENÇA CONCLUÍDA                                   -->
   <!-- ========================================================================= -->
-  <div id="rsvp-success-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+  <div id="rsvp-success-modal" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300" style="display: none;">
     <div class="glass-card rounded-3xl p-8 sm:p-12 max-w-md w-full text-center border border-gold-400 shadow-2xl transform scale-95 transition-transform duration-300">
       
       <div class="w-20 h-20 rounded-full bg-gold-100 text-gold-600 flex items-center justify-center mx-auto mb-6 shadow-inner border border-gold-300">
@@ -1756,6 +1754,10 @@
           try {
             heroVideo.pause();
             heroVideo.style.display = 'none';
+            // Libera o decodificador de vídeo por hardware no notebook após a abertura
+            heroVideo.removeAttribute('src');
+            heroVideo.querySelectorAll('source').forEach(s => s.remove());
+            heroVideo.load();
           } catch(e) {}
         }, 1100);
       }
@@ -1922,6 +1924,7 @@
     });
 
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     // Previne que o ScrollTrigger ou o navegador restaurem posição de rolagem no F5, preservando âncoras como #mural-section
     if (typeof window !== 'undefined' && window.history && 'scrollRestoration' in window.history) {
@@ -1952,7 +1955,8 @@
         start: 'top top',
         end: '+=180%',
         pin: '#story-pin-wrapper',
-        scrub: 0.2,
+        scrub: true,
+        fastScrollEnd: true,
         anticipatePin: 1,
         onUpdate: (self) => {
           if (storyProgressBar) {
@@ -2082,7 +2086,7 @@
        Ultra leve e fluido a 60fps mesmo em máquinas com hardware limitado
        ------------------------------------------------------------------------- */
     const canvas = document.getElementById('canvas-scrub');
-    const ctx = canvas ? canvas.getContext('2d', { alpha: false, desynchronized: true }) : null;
+    const ctx = canvas ? canvas.getContext('2d', { alpha: false }) : null;
     if (ctx) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'low';
@@ -2130,8 +2134,13 @@
 
     function resizeCanvas() {
       if (!canvas) return;
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      // Limita o buffer interno a no máximo 960px no desktop (1:1 com os frames WebP)
+      // para eliminar upscale em software 1920x1080 no notebook; a GPU escala via CSS a 0ms!
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = vw > 960 ? (960 / vw) : 1;
+      canvas.width = Math.round(vw * scale);
+      canvas.height = Math.round(vh * scale);
       lastRenderedFrame = -1;
       renderFrame(currentFrameIndex);
     }
@@ -2169,9 +2178,8 @@
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
 
-      // Desktop / Telas em Paisagem (cw >= ch ou telas a partir de 768px):
-      if (cw >= ch || cw >= 768) {
-        ctx.clearRect(0, 0, cw, ch);
+      // Desktop / Telas em Paisagem (cw >= ch ou viewport >= 768px):
+      if (cw >= ch || window.innerWidth >= 768) {
         const ratio = Math.max(cw / iw, ch / ih);
         const drawW = iw * ratio;
         const drawH = ih * ratio;
@@ -2334,7 +2342,9 @@
         start: "top top",
         end: "+=260%",
         pin: "#canvas-pin-wrapper",
-        scrub: 0.15,
+        scrub: true,
+        fastScrollEnd: true,
+        anticipatePin: 1,
         onUpdate: () => {
           const idx = Math.min(TOTAL_FRAMES, Math.max(1, Math.round(frameSeq.frame)));
           scheduleFrameRender(idx);
@@ -2357,13 +2367,19 @@
     const invitationModal = document.getElementById('invitation-modal');
     function openInvitationModal() {
       if (window.lenis) lenis.stop();
-      invitationModal.style.opacity = '1';
-      invitationModal.style.pointerEvents = 'auto';
+      invitationModal.style.display = 'flex';
+      requestAnimationFrame(() => {
+        invitationModal.style.opacity = '1';
+        invitationModal.style.pointerEvents = 'auto';
+      });
     }
     function closeInvitationModal() {
-      if (window.lenis) lenis.start();
       invitationModal.style.opacity = '0';
       invitationModal.style.pointerEvents = 'none';
+      setTimeout(() => {
+        invitationModal.style.display = 'none';
+        if (window.lenis) lenis.start();
+      }, 300);
     }
 
     /* -------------------------------------------------------------------------
@@ -2742,17 +2758,23 @@
       rsvpModalText.innerHTML = `<strong>${titularNome}</strong>, sua presença está confirmada com sucesso! Muito obrigado pelo carinho. Mal podemos esperar para brindar e celebrar esse dia inesquecível ao seu lado!`;
 
       if (window.lenis) lenis.stop();
-      rsvpSuccessModal.style.opacity = '1';
-      rsvpSuccessModal.style.pointerEvents = 'auto';
+      rsvpSuccessModal.style.display = 'flex';
+      requestAnimationFrame(() => {
+        rsvpSuccessModal.style.opacity = '1';
+        rsvpSuccessModal.style.pointerEvents = 'auto';
+      });
 
       rsvpForm.reset();
       acompanhantesContainer.innerHTML = '';
     });
 
     function closeRsvpSuccessModal() {
-      if (window.lenis) lenis.start();
       rsvpSuccessModal.style.opacity = '0';
       rsvpSuccessModal.style.pointerEvents = 'none';
+      setTimeout(() => {
+        rsvpSuccessModal.style.display = 'none';
+        if (window.lenis) lenis.start();
+      }, 300);
     }
 
     /* -------------------------------------------------------------------------
@@ -2864,7 +2886,7 @@
         toast.id = 'mural-toast';
         document.body.appendChild(toast);
       }
-      toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#1e1b19]/95 text-champagne-100 border border-gold-400/70 shadow-[0_10px_30px_rgba(0,0,0,0.55)] backdrop-blur-md text-xs sm:text-sm font-medium tracking-wide flex items-center justify-center gap-2.5 transition-all duration-300 pointer-events-none opacity-0 translate-y-3 whitespace-nowrap max-w-[92vw]';
+      toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#1e1b19]/95 text-champagne-100 border border-gold-400/70 shadow-[0_10px_30px_rgba(0,0,0,0.55)] text-xs sm:text-sm font-medium tracking-wide flex items-center justify-center gap-2.5 transition-all duration-300 pointer-events-none opacity-0 translate-y-3 whitespace-nowrap max-w-[92vw]';
       toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 text-gold-400 shrink-0"></i><span class="truncate">${message}</span>`;
       if (typeof lucide !== 'undefined') lucide.createIcons();
 
