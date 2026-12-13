@@ -394,16 +394,15 @@
   <!-- ========================================================================= -->
   <!-- TRILHA SONORA DO CASAMENTO (musica.mp4 em segundo plano)                  -->
   <!-- ========================================================================= -->
-  <!-- Trilha Sonora em Áudio Nativo (preload metadata evita competir com o vídeo do Hero) -->
+  <!-- Trilha Sonora em Áudio Nativo Otimizado (AAC 64k 2.19MB + fallback MP3 96k 3.2MB) -->
   <audio 
     id="wedding-bg-music" 
     loop 
     autoplay
     preload="metadata" 
     class="hidden">
-    <source src="assets/audio/musica.mp3" type="audio/mpeg">
-    <source src="assets/audio/musica.m4a" type="audio/mp4">
-    <source src="assets/audio/musica.mp4" type="audio/mp4">
+    <source src="assets/audio/musica_leve.m4a" type="audio/mp4">
+    <source src="assets/audio/musica_leve.mp3" type="audio/mpeg">
   </audio>
 
   <!-- ========================================================================= -->
@@ -1240,7 +1239,7 @@
             <i data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
             <span>Subir Fotos da Festa</span>
           </label>
-          <input type="file" id="mural-file-input" accept="image/*" multiple disabled class="hidden" onchange="handleMuralUpload(event)">
+          <input type="file" id="mural-file-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled class="hidden" onchange="handleMuralUpload(event)">
         </div>
         <p id="mural-status-note" class="text-[11px] text-warmgray/90 flex items-center gap-1.5 text-center">
           <i data-lucide="clock" class="w-3.5 h-3.5 text-gold-600 shrink-0"></i>
@@ -1839,10 +1838,31 @@
       }
     }
 
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE (MURAL DE FOTOS NA NUVEM PARA 150+ CONVIDADOS)
+    // Cole abaixo a URL e a chave pública "anon" do seu projeto Supabase
+    // após rodar scripts/supabase_setup.sql no SQL Editor do Supabase.
+    // =========================================================================
+    const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+    const SUPABASE_ANON_KEY = 'SUA_CHAVE_ANON_PUBLICA_AQUI';
+    const SUPABASE_BUCKET = 'fotos-casamento';
+    const SUPABASE_TABLE = 'fotos_casamento';
+
+    function isSupabaseConfigured() {
+      return Boolean(
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        SUPABASE_URL.startsWith('https://') &&
+        !SUPABASE_URL.includes('SEU-PROJETO') &&
+        !SUPABASE_ANON_KEY.includes('SUA_CHAVE')
+      );
+    }
+
     const FORCE_MURAL_UNLOCK_FOR_TEST = false;
     const MURAL_UNLOCK_AT = new Date('2027-01-09T00:00:00-03:00').getTime();
     let _lastMuralUnlockState = null;
     let gallery3DImages = [];
+    let _supabaseSyncTimer = null;
 
     function updateCountdown() {
       const now = new Date().getTime();
@@ -2816,7 +2836,40 @@
       });
     }
 
-    function renderResizedDataUrl(source, srcW, srcH, maxDim, startQuality, maxBytes) {
+    const MAX_UPLOAD_FILES_PER_BATCH = 10;
+    const MAX_RAW_FILE_BYTES = 25 * 1024 * 1024; // 25 MB por foto bruta antes de comprimir
+    const ALLOWED_PHOTO_MIMES = new Set([
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/heic',
+      'image/heif'
+    ]);
+
+    function isAllowedPhotoFile(file) {
+      if (!file) return false;
+      const type = (file.type || '').toLowerCase();
+      if (type.startsWith('video/') || type === 'image/gif' || type === 'image/svg+xml') {
+        return false;
+      }
+      if (ALLOWED_PHOTO_MIMES.has(type)) return true;
+      // Fallback por extensão caso o celular envie file.type vazio (comum em HEIC/Android)
+      const name = (file.name || '').toLowerCase();
+      return /\.(jpe?g|png|webp|heic|heif)$/.test(name);
+    }
+
+    function canvasToBlobAsync(canvasEl, mime, quality) {
+      return new Promise((resolve) => {
+        if (typeof canvasEl.toBlob === 'function') {
+          canvasEl.toBlob((blob) => resolve(blob), mime, quality);
+        } else {
+          resolve(null);
+        }
+      });
+    }
+
+    async function renderResizedBlobAndDataUrl(source, srcW, srcH, maxDim, startQuality, maxBytes) {
       const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
       const dstW = Math.max(1, Math.round(srcW * scale));
       const dstH = Math.max(1, Math.round(srcH * scale));
@@ -2830,39 +2883,157 @@
       offCtx.drawImage(source, 0, 0, dstW, dstH);
 
       const mime = _supportsWebpExport ? 'image/webp' : 'image/jpeg';
+      const ext = _supportsWebpExport ? 'webp' : 'jpg';
       let quality = startQuality;
-      let dataUrl = offCanvas.toDataURL(mime, quality);
-      let bytes = dataUrlByteSize(dataUrl);
+      let blob = await canvasToBlobAsync(offCanvas, mime, quality);
+      let dataUrl = null;
+      let bytes = blob ? blob.size : 0;
 
-      // Compressão adaptativa: reduz qualidade gradualmente se ainda passar do teto
-      while (maxBytes && bytes > maxBytes && quality > 0.50) {
-        quality = Number((quality - 0.10).toFixed(2));
+      if (!blob) {
         dataUrl = offCanvas.toDataURL(mime, quality);
         bytes = dataUrlByteSize(dataUrl);
+      }
+
+      // Compressão adaptativa: reduz qualidade gradualmente se ainda passar do teto (~165 KB)
+      while (maxBytes && bytes > maxBytes && quality > 0.50) {
+        quality = Number((quality - 0.10).toFixed(2));
+        if (typeof offCanvas.toBlob === 'function') {
+          blob = await canvasToBlobAsync(offCanvas, mime, quality);
+          bytes = blob ? blob.size : bytes;
+        } else {
+          dataUrl = offCanvas.toDataURL(mime, quality);
+          bytes = dataUrlByteSize(dataUrl);
+        }
+      }
+
+      // Só gera dataUrl se precisar de fallback local (sem Supabase configurado)
+      if (!dataUrl && !isSupabaseConfigured()) {
+        dataUrl = offCanvas.toDataURL(mime, quality);
       }
 
       // Libera buffer do canvas imediatamente
       offCanvas.width = 0;
       offCanvas.height = 0;
 
-      return { dataUrl, bytes };
+      return { blob, dataUrl, mime, ext, bytes };
     }
 
     async function optimizeUploadedImage(file) {
       const loaded = await loadBitmapOrImage(file);
       try {
-        // Versão principal (Lightbox & Galeria 3D): max 1280px, teto ~160 KB
-        const full = renderResizedDataUrl(loaded.source, loaded.width, loaded.height, 1280, 0.78, 165 * 1024);
-        // Miniatura ultra-leve (Grid do Mural): max 480px, teto ~35 KB
-        const thumb = renderResizedDataUrl(loaded.source, loaded.width, loaded.height, 480, 0.72, 35 * 1024);
+        // Versão principal (Galeria 3D e Lightbox): max 1280px, teto ~165 KB em WebP
+        const full = await renderResizedBlobAndDataUrl(loaded.source, loaded.width, loaded.height, 1280, 0.78, 165 * 1024);
         return {
+          blob: full.blob,
           fullSrc: full.dataUrl,
-          thumbSrc: thumb.dataUrl,
+          mime: full.mime,
+          ext: full.ext,
           originalBytes: file.size || full.bytes,
           optimizedBytes: full.bytes
         };
       } finally {
         loaded.cleanup();
+      }
+    }
+
+    async function uploadPhotoToSupabase(optimized, caption = 'Foto enviada pelos convidados') {
+      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const randomPart = Math.random().toString(36).slice(2, 10);
+      const storagePath = `festa/${Date.now()}-${randomPart}.${optimized.ext}`;
+      const uploadUrl = `${baseUrl}/storage/v1/object/${SUPABASE_BUCKET}/${storagePath}`;
+
+      let lastError = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const uploadRes = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': optimized.mime,
+              'cache-control': '31536000',
+              'x-upsert': 'false'
+            },
+            body: optimized.blob
+          });
+
+          if (!uploadRes.ok) {
+            const errTxt = await uploadRes.text().catch(() => '');
+            throw new Error(`Storage HTTP ${uploadRes.status}: ${errTxt}`);
+          }
+
+          const publicUrl = `${baseUrl}/storage/v1/object/public/${SUPABASE_BUCKET}/${storagePath}`;
+
+          const insertRes = await fetch(`${baseUrl}/rest/v1/${SUPABASE_TABLE}`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              storage_path: storagePath,
+              public_url: publicUrl,
+              caption: caption,
+              size_bytes: optimized.optimizedBytes
+            })
+          });
+
+          if (!insertRes.ok) {
+            const errTxt = await insertRes.text().catch(() => '');
+            throw new Error(`DB HTTP ${insertRes.status}: ${errTxt}`);
+          }
+
+          return { src: publicUrl, alt: caption };
+        } catch (err) {
+          lastError = err;
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
+      }
+      throw lastError || new Error('Falha ao enviar para o Supabase');
+    }
+
+    async function syncPhotosFromSupabase() {
+      if (!isSupabaseConfigured()) return;
+      try {
+        const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+        const res = await fetch(
+          `${baseUrl}/rest/v1/${SUPABASE_TABLE}?select=id,public_url,caption,created_at&order=created_at.desc&limit=500`,
+          {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return;
+
+        let added = 0;
+        const existingSet = new Set(gallery3DImages.map(item => item.src));
+        rows.forEach((row) => {
+          if (row && row.public_url && !existingSet.has(row.public_url)) {
+            gallery3DImages.push({
+              src: row.public_url,
+              alt: row.caption || 'Foto enviada pelos convidados'
+            });
+            existingSet.add(row.public_url);
+            added++;
+          }
+        });
+
+        if (added > 0) {
+          renderWeddingDayMuralGrid();
+          if (gallery3DActive && g3Scene && g3Planes.length < (isMobileView() ? 6 : 8)) {
+            buildPlanesSequence(g3HeadSeq);
+          }
+        }
+      } catch (err) {
+        console.warn('Sincronização Supabase Mural:', err);
       }
     }
 
@@ -2960,36 +3131,73 @@
         showMuralLockedToast();
         return;
       }
-      const files = Array.from(event.target.files || []).filter(f => f.type && f.type.startsWith('image/'));
+      const rawFiles = Array.from(event.target.files || []);
       event.target.value = '';
-      if (!files.length) return;
+      if (!rawFiles.length) return;
 
-      showMuralToast(
-        files.length > 1 ? `Otimizando ${files.length} fotos automaticamente...` : 'Otimizando foto automaticamente...',
-        'zap'
-      );
+      const rejectedNonPhoto = rawFiles.filter(f => !isAllowedPhotoFile(f));
+      let validFiles = rawFiles.filter(f => isAllowedPhotoFile(f));
+
+      if (!validFiles.length) {
+        showMuralToast('Apenas fotos (JPG, PNG, WebP ou HEIC) são permitidas — vídeos e GIFs não são aceitos.', 'alert-circle');
+        return;
+      }
+
+      const oversized = validFiles.filter(f => f.size > MAX_RAW_FILE_BYTES);
+      validFiles = validFiles.filter(f => f.size <= MAX_RAW_FILE_BYTES);
+      if (!validFiles.length) {
+        showMuralToast('Foto muito grande (máx. 25 MB por arquivo).', 'alert-circle');
+        return;
+      }
+
+      let trimmedBatch = false;
+      if (validFiles.length > MAX_UPLOAD_FILES_PER_BATCH) {
+        validFiles = validFiles.slice(0, MAX_UPLOAD_FILES_PER_BATCH);
+        trimmedBatch = true;
+      }
+
+      if (rejectedNonPhoto.length > 0) {
+        showMuralToast('Vídeos e GIFs foram ignorados. Enviando apenas fotos...', 'alert-circle');
+      } else if (oversized.length > 0) {
+        showMuralToast('Alguns arquivos acima de 25 MB foram ignorados. Enviando fotos válidas...', 'alert-circle');
+      } else if (trimmedBatch) {
+        showMuralToast(`Enviando as primeiras ${MAX_UPLOAD_FILES_PER_BATCH} fotos por vez...`, 'zap');
+      } else {
+        showMuralToast(
+          validFiles.length > 1 ? `Otimizando e enviando ${validFiles.length} fotos...` : 'Otimizando e enviando foto...',
+          'zap'
+        );
+      }
 
       let uploadedCount = 0;
+      let failedCount = 0;
       let totalOriginalBytes = 0;
       let totalOptimizedBytes = 0;
-      const muralGrid = document.getElementById('mural-grid');
+      const useCloud = isSupabaseConfigured();
 
-      for (const file of files) {
+      for (const file of validFiles) {
         try {
           const result = await optimizeUploadedImage(file);
           totalOriginalBytes += result.originalBytes;
           totalOptimizedBytes += result.optimizedBytes;
 
-          // Adiciona a foto otimizada à fila da Galeria 3D (sem exibir miniaturas abaixo dos botões)
-          if (typeof addImageToGallery3D === 'function') {
-            addImageToGallery3D(result.fullSrc, 'Foto enviada pelos convidados');
+          if (useCloud && result.blob) {
+            const uploaded = await uploadPhotoToSupabase(result, 'Foto enviada pelos convidados');
+            if (typeof addImageToGallery3D === 'function') {
+              addImageToGallery3D(uploaded.src, uploaded.alt, false);
+            }
+          } else {
+            if (typeof addImageToGallery3D === 'function') {
+              addImageToGallery3D(result.fullSrc, 'Foto enviada pelos convidados', true);
+            }
           }
 
           uploadedCount++;
           // Cede controle ao navegador entre arquivos para manter 60fps sem travamentos
           await new Promise(r => setTimeout(r, 16));
         } catch (err) {
-          console.warn('Erro ao otimizar imagem enviada:', err);
+          failedCount++;
+          console.warn('Erro ao otimizar/enviar imagem:', err);
         }
       }
 
@@ -3015,6 +3223,8 @@
           ? `${uploadedCount} fotos otimizadas e enviadas${sizeInfo}`
           : `Foto otimizada e enviada${sizeInfo}`;
         showMuralToast(msg, 'check-circle');
+      } else if (failedCount > 0) {
+        showMuralToast('Não foi possível enviar agora. Verifique sua conexão e tente novamente.', 'alert-circle');
       }
     }
 
@@ -3263,6 +3473,9 @@ END:VCALENDAR`;
     loadStoredGuestPhotos();
     _lastMuralUnlockState = null;
     updateMuralLockState();
+    if (isMuralUnlocked() && isSupabaseConfigured()) {
+      syncPhotosFromSupabase();
+    }
 
     const gallery3DModal = document.getElementById('gallery-3d-modal');
     const gallery3DCanvas = document.getElementById('gallery-3d-canvas');
@@ -3436,8 +3649,41 @@ END:VCALENDAR`;
       return positions;
     }
 
+    // Cache LRU de texturas WebGL (máx. 24 na VRAM) com dispose() automático
+    // Garante uso constante de memória mesmo com 500+ fotos no dia do casamento
+    const G3_MAX_CACHED_TEXTURES = 24;
+    const g3TextureLRU = [];
+
+    function pruneUnusedTextures() {
+      if (g3TextureLRU.length <= G3_MAX_CACHED_TEXTURES) return;
+      const activeTextures = new Set(
+        g3Planes.map(p => p && p.material && p.material.uniforms && p.material.uniforms.map ? p.material.uniforms.map.value : null)
+      );
+      let idx = 0;
+      while (g3TextureLRU.length > G3_MAX_CACHED_TEXTURES && idx < g3TextureLRU.length) {
+        const oldestUrl = g3TextureLRU[idx];
+        const tex = g3LoadedTextures[oldestUrl];
+        if (tex && activeTextures.has(tex)) {
+          idx++;
+          continue;
+        }
+        g3TextureLRU.splice(idx, 1);
+        if (tex) {
+          try { tex.dispose(); } catch (e) {}
+          delete g3LoadedTextures[oldestUrl];
+        }
+      }
+    }
+
+    function touchTextureLRU(url) {
+      const pos = g3TextureLRU.indexOf(url);
+      if (pos !== -1) g3TextureLRU.splice(pos, 1);
+      g3TextureLRU.push(url);
+    }
+
     function getOrLoadTexture(url, onReady) {
       if (g3LoadedTextures[url]) {
+        touchTextureLRU(url);
         if (onReady) onReady(g3LoadedTextures[url]);
         return g3LoadedTextures[url];
       }
@@ -3457,6 +3703,8 @@ END:VCALENDAR`;
         }
       );
       g3LoadedTextures[url] = tex;
+      touchTextureLRU(url);
+      pruneUnusedTextures();
       return tex;
     }
 
@@ -3817,6 +4065,9 @@ END:VCALENDAR`;
         showMuralLockedToast();
         return;
       }
+      if (isSupabaseConfigured()) {
+        await syncPhotosFromSupabase();
+      }
       if (!gallery3DImages.length) {
         showMuralToast('Ainda não há fotos da festa. Envie a primeira foto!', 'camera');
         return;
@@ -3861,12 +4112,26 @@ END:VCALENDAR`;
         if (g3Clock) g3Clock.start();
         animateGallery3D();
       }
+
+      // Atualiza automaticamente com fotos novas enviadas por outros convidados a cada 25s
+      if (isSupabaseConfigured() && !_supabaseSyncTimer) {
+        _supabaseSyncTimer = setInterval(() => {
+          if (gallery3DActive && !document.hidden) {
+            syncPhotosFromSupabase();
+          }
+        }, 25000);
+      }
     }
 
     function closeGallery3D() {
       const modal = document.getElementById('gallery-3d-modal');
       modal.style.opacity = '0';
       modal.style.pointerEvents = 'none';
+
+      if (_supabaseSyncTimer) {
+        clearInterval(_supabaseSyncTimer);
+        _supabaseSyncTimer = null;
+      }
 
       setTimeout(() => {
         modal.style.display = 'none';
@@ -3879,27 +4144,31 @@ END:VCALENDAR`;
       }, 500);
     }
 
-    // Adiciona foto enviada pelos convidados à sequência contínua e salva no LocalStorage com proteção de cota
-    function addImageToGallery3D(src, alt) {
+    // Adiciona foto enviada pelos convidados à sequência contínua (salva em LocalStorage apenas em modo offline/fallback)
+    function addImageToGallery3D(src, alt, persistLocally = true) {
       const newPhoto = { src, alt: alt || 'Foto enviada pelos convidados' };
+      const existingIdx = gallery3DImages.findIndex(p => p.src === src);
+      if (existingIdx !== -1) return existingIdx;
+
       const newIndex = gallery3DImages.length;
       gallery3DImages.push(newPhoto);
 
-      try {
-        const saved = JSON.parse(localStorage.getItem('wedding_guest_photos') || '[]');
-        if (!saved.some(p => p.src === src)) {
-          saved.push(newPhoto);
-          // Garante que o LocalStorage nunca estoure (remove as mais antigas se exceder a cota do navegador)
-          while (saved.length > 0) {
-            try {
-              localStorage.setItem('wedding_guest_photos', JSON.stringify(saved));
-              break;
-            } catch (quotaErr) {
-              saved.shift();
+      if (persistLocally) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('wedding_guest_photos') || '[]');
+          if (!saved.some(p => p.src === src)) {
+            saved.push(newPhoto);
+            while (saved.length > 0) {
+              try {
+                localStorage.setItem('wedding_guest_photos', JSON.stringify(saved));
+                break;
+              } catch (quotaErr) {
+                saved.shift();
+              }
             }
           }
-        }
-      } catch(err) {}
+        } catch(err) {}
+      }
 
       // Se a galeria estiver aberta e os slots puderem ser ampliados, reconstrói suavemente
       if (gallery3DActive && g3Scene && g3Planes.length < (isMobileView() ? 6 : 8)) {
