@@ -2497,7 +2497,9 @@
       lightboxModal.style.pointerEvents = 'none';
       setTimeout(() => {
         lightboxModal.style.display = 'none';
-        if (window.lenis) lenis.start();
+        if (window.lenis && (typeof gallery3DActive === 'undefined' || !gallery3DActive)) {
+          lenis.start();
+        }
       }, 300);
     }
 
@@ -2683,9 +2685,11 @@
     const rsvpForm = document.getElementById('rsvp-form');
     const rsvpSuccessModal = document.getElementById('rsvp-success-modal');
     const rsvpModalText = document.getElementById('rsvp-modal-text');
+    let rsvpSubmitting = false;
 
     rsvpForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (rsvpSubmitting) return;
 
       const titularNomeInput = document.getElementById('titular-nome');
       const titularNome = titularNomeInput.value.trim();
@@ -2742,6 +2746,14 @@
         mensagem: mensagem || ''
       };
 
+      rsvpSubmitting = true;
+      const submitBtn = document.getElementById('submit-rsvp-btn');
+      if (submitBtn) submitBtn.disabled = true;
+      setTimeout(() => {
+        rsvpSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }, 2000);
+
       // Disparo em tempo real em segundo plano para o Google Sheets / Nuvem
       sendRSVPToGoogleSheets(rsvpData);
 
@@ -2762,7 +2774,11 @@
         });
       }
 
-      rsvpModalText.innerHTML = `<strong>${titularNome}</strong>, sua presença está confirmada com sucesso! Muito obrigado pelo carinho. Mal podemos esperar para brindar e celebrar esse dia inesquecível ao seu lado!`;
+      rsvpModalText.textContent = '';
+      const strongName = document.createElement('strong');
+      strongName.textContent = titularNome;
+      rsvpModalText.appendChild(strongName);
+      rsvpModalText.appendChild(document.createTextNode(', sua presença está confirmada com sucesso! Muito obrigado pelo carinho. Mal podemos esperar para brindar e celebrar esse dia inesquecível ao seu lado!'));
 
       if (window.lenis) lenis.stop();
       rsvpSuccessModal.style.display = 'flex';
@@ -3099,6 +3115,9 @@
         if (muralGrid) {
           muralGrid.innerHTML = '';
           muralGrid.classList.add('hidden');
+        }
+        if (isSupabaseConfigured()) {
+          syncPhotosFromSupabase();
         }
       } else {
         if (fileInput) fileInput.disabled = true;
